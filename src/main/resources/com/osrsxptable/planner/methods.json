@@ -1,0 +1,164 @@
+{
+ "AGILITY": [
+  {"name":"Draynor Village Rooftop Course","level":1,"members":false,"xpPerAction":120.0,"xpPerHour":9000},
+  {"name":"Canifis Rooftop Course","level":40,"members":true,"xpPerAction":240.0,"xpPerHour":14000},
+  {"name":"Falador Rooftop Course","level":50,"members":true,"xpPerAction":586.0,"xpPerHour":29000},
+  {"name":"Seers' Village Rooftop Course","level":60,"members":true,"xpPerAction":570.0,"xpPerHour":40000},
+  {"name":"Ardougne Rooftop Course","level":90,"members":true,"xpPerAction":889.0,"xpPerHour":66000}
+ ],
+ "ATTACK": [
+  {"name":"Scurrius (solo, group variant)","level":50,"members":true,"xpPerAction":null,"xpPerHour":100000},
+  {"name":"Sulphur Naguas","level":55,"members":true,"xpPerAction":null,"xpPerHour":75000},
+  {"name":"Maniacal monkeys with Hallowfell","level":75,"members":true,"xpPerAction":null,"xpPerHour":200000}
+ ],
+ "CONSTRUCTION": [
+  {"name":"Oak larders","level":33,"members":true,"xpPerAction":480.0,"xpPerHour":480000,"inputs":[{"id":8778,"qty":8.0}]},
+  {"name":"Mahogany tables","level":52,"members":true,"xpPerAction":840.0,"xpPerHour":900000,"inputs":[{"id":8782,"qty":6.0}]},
+  {"name":"Teak garden benches","level":66,"members":true,"xpPerAction":540.0,"xpPerHour":500000,"inputs":[{"id":8780,"qty":6.0}]},
+  {"name":"Oak dungeon doors","level":74,"members":true,"xpPerAction":600.0,"xpPerHour":550000,"inputs":[{"id":8778,"qty":10.0}]},
+  {"name":"Gnome benches","level":77,"members":true,"xpPerAction":840.0,"xpPerHour":1100000,"inputs":[{"id":8782,"qty":6.0}]}
+ ],
+ "COOKING": [
+  {"name":"Tuna","level":30,"members":true,"xpPerAction":100.0,"xpPerHour":85000,"inputs":[{"id":359,"qty":1.0}],"outputs":[{"id":361,"qty":1.0}]},
+  {"name":"Cooked karambwan (1-tick)","level":30,"members":true,"xpPerAction":190.0,"xpPerHour":464000,"inputs":[{"id":3142,"qty":1.0}],"outputs":[{"id":3144,"qty":1.0}]},
+  {"name":"Lobster","level":40,"members":true,"xpPerAction":120.0,"xpPerHour":120000,"inputs":[{"id":377,"qty":1.0}],"outputs":[{"id":379,"qty":1.0}]},
+  {"name":"Jug of wine","level":68,"members":false,"xpPerAction":200.0,"xpPerHour":470000,"inputs":[{"id":1987,"qty":1.0},{"id":1937,"qty":1.0}],"outputs":[{"id":1993,"qty":1.0}]},
+  {"name":"Shark","level":80,"members":true,"xpPerAction":210.0,"xpPerHour":275000,"inputs":[{"id":383,"qty":1.0}],"outputs":[{"id":385,"qty":1.0}]},
+  {"name":"Anglerfish","level":84,"members":true,"xpPerAction":230.0,"xpPerHour":305000,"inputs":[{"id":13439,"qty":1.0}],"outputs":[{"id":13441,"qty":1.0}]}
+ ],
+ "CRAFTING": [
+  {"name":"Beer glass (glassblowing)","level":1,"members":true,"xpPerAction":17.5,"xpPerHour":30625,"inputs":[{"id":1775,"qty":1.0}],"outputs":[{"id":1919,"qty":1.0}]},
+  {"name":"Cut sapphires","level":20,"members":false,"xpPerAction":50.0,"xpPerHour":139000,"inputs":[{"id":1623,"qty":1.0}],"outputs":[{"id":1607,"qty":1.0}]},
+  {"name":"Unpowered orb (glassblowing)","level":46,"members":true,"xpPerAction":52.5,"xpPerHour":91875,"inputs":[{"id":1775,"qty":1.0}],"outputs":[{"id":567,"qty":1.0}]},
+  {"name":"Fire battlestaff","level":62,"members":true,"xpPerAction":125.0,"xpPerHour":306250,"inputs":[{"id":1391,"qty":1.0},{"id":569,"qty":1.0}],"outputs":[{"id":1393,"qty":1.0}]},
+  {"name":"Green d'hide body","level":63,"members":true,"xpPerAction":186.0,"xpPerHour":313410,"inputs":[{"id":1745,"qty":3.0},{"id":1734,"qty":0.2}],"outputs":[{"id":1135,"qty":1.0}]},
+  {"name":"Black d'hide body","level":84,"members":true,"xpPerAction":258.0,"xpPerHour":434730,"inputs":[{"id":2509,"qty":3.0},{"id":1734,"qty":0.2}],"outputs":[{"id":2503,"qty":1.0}]}
+ ],
+ "DEFENCE": [
+  {"name":"Scurrius (solo, group variant)","level":50,"members":true,"xpPerAction":null,"xpPerHour":100000},
+  {"name":"Sulphur Naguas","level":55,"members":true,"xpPerAction":null,"xpPerHour":75000},
+  {"name":"Maniacal monkeys with Hallowfell","level":75,"members":true,"xpPerAction":null,"xpPerHour":200000}
+ ],
+ "FARMING": [
+  {"name":"Tithe Farm","level":74,"members":true,"xpPerAction":null,"xpPerHour":90000},
+  {"name":"Tree run (magic, dragonfruit, calquat, celastrus; active time)","level":85,"members":true,"xpPerAction":215761.3,"xpPerHour":2400000,"inputs":[{"id":5374,"qty":6.0},{"id":22866,"qty":6.0},{"id":5503,"qty":1.0},{"id":22856,"qty":1.0},{"id":5974,"qty":240.0},{"id":6018,"qty":8.0},{"id":3138,"qty":8.0}]}
+ ],
+ "FIREMAKING": [
+  {"name":"Oak logs on a forester's campfire","level":15,"members":true,"xpPerAction":60.0,"xpPerHour":39900,"inputs":[{"id":1521,"qty":1.0}]},
+  {"name":"Burning willow logs","level":30,"members":false,"xpPerAction":90.0,"xpPerHour":107000,"inputs":[{"id":1519,"qty":1.0}]},
+  {"name":"Burning maple logs","level":45,"members":false,"xpPerAction":135.0,"xpPerHour":200475,"inputs":[{"id":1517,"qty":1.0}]},
+  {"name":"Burning yew logs","level":60,"members":false,"xpPerAction":202.5,"xpPerHour":300712,"inputs":[{"id":1515,"qty":1.0}]},
+  {"name":"Burning magic logs","level":75,"members":true,"xpPerAction":303.8,"xpPerHour":451143,"inputs":[{"id":1513,"qty":1.0}]},
+  {"name":"Burning redwood logs","level":90,"members":true,"xpPerAction":350.0,"xpPerHour":519750,"inputs":[{"id":19669,"qty":1.0}]}
+ ],
+ "FISHING": [
+  {"name":"Fly fishing trout","level":20,"members":false,"xpPerAction":50.0,"xpPerHour":13000,"outputs":[{"id":335,"qty":1.0}]},
+  {"name":"Monkfish","level":62,"members":true,"xpPerAction":120.0,"xpPerHour":35800,"outputs":[{"id":7944,"qty":1.0}]},
+  {"name":"Karambwan","level":65,"members":true,"xpPerAction":50.0,"xpPerHour":29000,"outputs":[{"id":3142,"qty":1.0}]},
+  {"name":"Anglerfish","level":82,"members":true,"xpPerAction":120.0,"xpPerHour":15000,"outputs":[{"id":13439,"qty":1.0}]},
+  {"name":"Dark crabs","level":85,"members":true,"xpPerAction":130.0,"xpPerHour":40000,"outputs":[{"id":11934,"qty":1.0}]}
+ ],
+ "FLETCHING": [
+  {"name":"Arrow shafts","level":1,"members":true,"xpPerAction":5.0,"xpPerHour":10000,"inputs":[{"id":1511,"qty":1.0}],"outputs":[{"id":52,"qty":15.0}]},
+  {"name":"String willow longbows","level":40,"members":true,"xpPerAction":41.5,"xpPerHour":101675,"inputs":[{"id":58,"qty":1.0},{"id":1777,"qty":1.0}],"outputs":[{"id":847,"qty":1.0}]},
+  {"name":"Battlestaves (celastrus bark)","level":40,"members":true,"xpPerAction":80.0,"xpPerHour":110000,"inputs":[{"id":22935,"qty":1.0}],"outputs":[{"id":1391,"qty":1.0}]},
+  {"name":"Cut maple longbows (u)","level":55,"members":true,"xpPerAction":58.3,"xpPerHour":104940,"inputs":[{"id":1517,"qty":1.0}],"outputs":[{"id":62,"qty":1.0}]},
+  {"name":"String yew longbows","level":70,"members":true,"xpPerAction":75.0,"xpPerHour":183750,"inputs":[{"id":66,"qty":1.0},{"id":1777,"qty":1.0}],"outputs":[{"id":855,"qty":1.0}]},
+  {"name":"String magic longbows","level":85,"members":true,"xpPerAction":91.5,"xpPerHour":224175,"inputs":[{"id":70,"qty":1.0},{"id":1777,"qty":1.0}],"outputs":[{"id":859,"qty":1.0}]}
+ ],
+ "HERBLORE": [
+  {"name":"Attack potions","level":3,"members":true,"xpPerAction":25.0,"xpPerHour":62500,"inputs":[{"id":91,"qty":1.0},{"id":221,"qty":1.0}],"outputs":[{"id":121,"qty":1.0}]},
+  {"name":"Prayer potions","level":38,"members":true,"xpPerAction":87.5,"xpPerHour":218750,"inputs":[{"id":99,"qty":1.0},{"id":231,"qty":1.0}],"outputs":[{"id":139,"qty":1.0}]},
+  {"name":"Super restores","level":63,"members":true,"xpPerAction":142.5,"xpPerHour":356000,"inputs":[{"id":3004,"qty":1.0},{"id":223,"qty":1.0}],"outputs":[{"id":3026,"qty":1.0}]},
+  {"name":"Ranging potions","level":72,"members":true,"xpPerAction":162.5,"xpPerHour":406250,"inputs":[{"id":109,"qty":1.0},{"id":245,"qty":1.0}],"outputs":[{"id":169,"qty":1.0}]},
+  {"name":"Saradomin brews","level":81,"members":true,"xpPerAction":180.0,"xpPerHour":450000,"inputs":[{"id":3002,"qty":1.0},{"id":6693,"qty":1.0}],"outputs":[{"id":6687,"qty":1.0}]}
+ ],
+ "HITPOINTS": [
+  {"name":"Scurrius (melee)","level":50,"members":true,"xpPerAction":null,"xpPerHour":33250},
+  {"name":"Sulphur Naguas (melee)","level":55,"members":true,"xpPerAction":null,"xpPerHour":24937},
+  {"name":"Maniacal monkeys with Hallowfell (melee)","level":75,"members":true,"xpPerAction":null,"xpPerHour":66500}
+ ],
+ "HUNTER": [
+  {"name":"Swamp lizards","level":29,"members":true,"xpPerAction":152.0,"xpPerHour":20000,"outputs":[{"id":10149,"qty":1.0}]},
+  {"name":"Orange salamanders","level":47,"members":true,"xpPerAction":224.0,"xpPerHour":40000,"outputs":[{"id":10146,"qty":1.0}]},
+  {"name":"Carnivorous chinchompas","level":63,"members":true,"xpPerAction":265.0,"xpPerHour":61000,"outputs":[{"id":10034,"qty":1.0}]},
+  {"name":"Black chinchompas","level":73,"members":true,"xpPerAction":315.0,"xpPerHour":145000,"outputs":[{"id":11959,"qty":1.0}]}
+ ],
+ "MAGIC": [
+  {"name":"Lvl-1 Enchant (sapphire necklace)","level":7,"members":true,"xpPerAction":17.5,"xpPerHour":28000,"inputs":[{"id":1656,"qty":1.0},{"id":564,"qty":1.0}],"outputs":[{"id":3853,"qty":1.0}]},
+  {"name":"Lvl-2 Enchant (emerald ring)","level":27,"members":true,"xpPerAction":37.0,"xpPerHour":59200,"inputs":[{"id":1639,"qty":1.0},{"id":564,"qty":1.0}],"outputs":[{"id":2552,"qty":1.0}]},
+  {"name":"Enchant ruby bolts","level":49,"members":true,"xpPerAction":59.0,"xpPerHour":324500,"inputs":[{"id":9339,"qty":10.0},{"id":564,"qty":1.0},{"id":565,"qty":1.0}],"outputs":[{"id":9242,"qty":10.0}]},
+  {"name":"Superglass Make","level":77,"members":true,"xpPerAction":78.0,"xpPerHour":46800,"inputs":[{"id":9075,"qty":2.0},{"id":21504,"qty":3.0},{"id":1783,"qty":18.0}],"outputs":[{"id":1775,"qty":28.8}]},
+  {"name":"Plank Make (mahogany, autocast)","level":86,"members":true,"xpPerAction":90.0,"xpPerHour":90000,"inputs":[{"id":6332,"qty":1.0},{"id":561,"qty":1.0},{"id":9075,"qty":2.0}],"outputs":[{"id":8782,"qty":1.0}]}
+ ],
+ "MINING": [
+  {"name":"Iron ore (power-mining)","level":15,"members":false,"xpPerAction":35.0,"xpPerHour":45000,"outputs":[{"id":440,"qty":1.0}]},
+  {"name":"Gem rocks (Shilo Village)","level":40,"members":true,"xpPerAction":65.0,"xpPerHour":40000,"outputs":[{"id":1625,"qty":0.4686},{"id":1627,"qty":0.2326},{"id":1629,"qty":0.1176},{"id":1623,"qty":0.0714},{"id":1621,"qty":0.0394},{"id":1619,"qty":0.0389},{"id":1617,"qty":0.0315}]},
+  {"name":"Lead rocks","level":60,"members":true,"xpPerAction":40.5,"xpPerHour":90000,"outputs":[{"id":31716,"qty":1.0}]},
+  {"name":"Amethyst","level":92,"members":true,"xpPerAction":240.0,"xpPerHour":20000,"outputs":[{"id":21347,"qty":1.0}]}
+ ],
+ "PRAYER": [
+  {"name":"Big bones at gilded altar","level":1,"members":true,"xpPerAction":52.5,"xpPerHour":133875,"inputs":[{"id":532,"qty":1.0}]},
+  {"name":"Dragon bones at Chaos altar","level":1,"members":true,"xpPerAction":252.0,"xpPerHour":504000,"inputs":[{"id":536,"qty":0.5}]},
+  {"name":"Dragon bones at gilded altar","level":1,"members":true,"xpPerAction":252.0,"xpPerHour":642600,"inputs":[{"id":536,"qty":1.0}]},
+  {"name":"Superior dragon bones at gilded altar","level":70,"members":true,"xpPerAction":525.0,"xpPerHour":1338750,"inputs":[{"id":22124,"qty":1.0}]}
+ ],
+ "RANGED": [
+  {"name":"Cannoning ogres (Castle Wars)","level":1,"members":true,"xpPerAction":null,"xpPerHour":40000},
+  {"name":"Chinning maniacal monkeys (grey)","level":45,"members":true,"xpPerAction":147.2,"xpPerHour":290000,"inputs":[{"id":10033,"qty":1.0}]},
+  {"name":"Chinning maniacal monkeys (red)","level":55,"members":true,"xpPerAction":218.3,"xpPerHour":430000,"inputs":[{"id":10034,"qty":1.0}]},
+  {"name":"Chinning maniacal monkeys (black)","level":65,"members":true,"xpPerAction":350.3,"xpPerHour":690000,"inputs":[{"id":11959,"qty":1.0}]},
+  {"name":"Venator bow on Ape Atoll monkeys","level":80,"members":true,"xpPerAction":null,"xpPerHour":140000}
+ ],
+ "RUNECRAFT": [
+  {"name":"Air tiaras","level":1,"members":true,"xpPerAction":25.0,"xpPerHour":36300,"inputs":[{"id":1438,"qty":1.0},{"id":5525,"qty":1.0}],"outputs":[{"id":5527,"qty":1.0}]},
+  {"name":"Ourania Altar (ZMI)","level":1,"members":true,"xpPerAction":9.39,"xpPerHour":20425,"inputs":[{"id":7936,"qty":1.0}]},
+  {"name":"Lava runes (earth talismans)","level":23,"members":true,"xpPerAction":10.5,"xpPerHour":42400,"inputs":[{"id":7936,"qty":1.0},{"id":557,"qty":1.0},{"id":1440,"qty":0.0417},{"id":5521,"qty":0.0026}],"outputs":[{"id":4699,"qty":1.0}]},
+  {"name":"Blood runes (Arceuus)","level":77,"members":true,"xpPerAction":24.43,"xpPerHour":36000,"outputs":[{"id":565,"qty":1.0}]},
+  {"name":"Double nature runes","level":91,"members":true,"xpPerAction":9.0,"xpPerHour":31680,"inputs":[{"id":7936,"qty":1.0}],"outputs":[{"id":561,"qty":2.0}]},
+  {"name":"Double law runes","level":95,"members":true,"xpPerAction":9.5,"xpPerHour":37620,"inputs":[{"id":7936,"qty":1.0}],"outputs":[{"id":563,"qty":2.0}]}
+ ],
+ "SAILING": [
+  {"name":"Barracuda Trials: The Tempor Tantrum (Swordfish rank)","level":30,"members":true,"xpPerAction":634.0,"xpPerHour":19342},
+  {"name":"Courier tasks: Summer Shore route","level":45,"members":true,"xpPerAction":2000.0,"xpPerHour":20000},
+  {"name":"Barracuda Trials: The Jubbly Jive (Swordfish rank)","level":55,"members":true,"xpPerAction":2392.0,"xpPerHour":64746},
+  {"name":"Courier tasks: Rellekka route","level":62,"members":true,"xpPerAction":null,"xpPerHour":66000},
+  {"name":"Barracuda Trials: The Gwenith Glide (Swordfish rank)","level":72,"members":true,"xpPerAction":4100.0,"xpPerHour":113538},
+  {"name":"Courier tasks: Lunar Isle route","level":76,"members":true,"xpPerAction":null,"xpPerHour":130000}
+ ],
+ "SLAYER": [
+  {"name":"Temple Trekking","level":1,"members":true,"xpPerAction":null,"xpPerHour":5800},
+  {"name":"Duradel tasks: Kalphites (cannon)","level":50,"members":true,"xpPerAction":null,"xpPerHour":75000},
+  {"name":"Duradel tasks: Dagannoth","level":50,"members":true,"xpPerAction":null,"xpPerHour":85000},
+  {"name":"Duradel tasks: Dust devils (barrage)","level":65,"members":true,"xpPerAction":null,"xpPerHour":100000},
+  {"name":"Duradel tasks: Nechryael (barrage)","level":80,"members":true,"xpPerAction":null,"xpPerHour":100000},
+  {"name":"Duradel tasks: Smoke devils (barrage)","level":93,"members":true,"xpPerAction":null,"xpPerHour":150000}
+ ],
+ "SMITHING": [
+  {"name":"Iron platebodies","level":33,"members":false,"xpPerAction":125.0,"xpPerHour":104200,"inputs":[{"id":2351,"qty":5.0}],"outputs":[{"id":1115,"qty":1.0}]},
+  {"name":"Gold bars (Blast Furnace, goldsmith gauntlets)","level":40,"members":true,"xpPerAction":56.2,"xpPerHour":380000,"inputs":[{"id":444,"qty":1.0}],"outputs":[{"id":2357,"qty":1.0}]},
+  {"name":"Mithril dart tips","level":54,"members":true,"xpPerAction":50.0,"xpPerHour":53000,"inputs":[{"id":2359,"qty":1.0}],"outputs":[{"id":822,"qty":10.0}]},
+  {"name":"Mithril platebodies","level":68,"members":false,"xpPerAction":250.0,"xpPerHour":200000,"inputs":[{"id":2359,"qty":5.0}],"outputs":[{"id":1121,"qty":1.0}]},
+  {"name":"Adamant platebodies","level":88,"members":false,"xpPerAction":312.5,"xpPerHour":240000,"inputs":[{"id":2361,"qty":5.0}],"outputs":[{"id":1123,"qty":1.0}]}
+ ],
+ "STRENGTH": [
+  {"name":"Scurrius (solo, group variant)","level":50,"members":true,"xpPerAction":null,"xpPerHour":100000},
+  {"name":"Sulphur Naguas","level":55,"members":true,"xpPerAction":null,"xpPerHour":75000},
+  {"name":"Maniacal monkeys with Hallowfell","level":75,"members":true,"xpPerAction":null,"xpPerHour":200000}
+ ],
+ "THIEVING": [
+  {"name":"Bakery stall (East Ardougne)","level":5,"members":true,"xpPerAction":16.0,"xpPerHour":19200},
+  {"name":"Fruit stalls (Hosidius, two stalls)","level":25,"members":true,"xpPerAction":28.5,"xpPerHour":42750},
+  {"name":"Knights of Ardougne","level":55,"members":true,"xpPerAction":84.3,"xpPerHour":86000},
+  {"name":"Blackjacking Menaphite Thugs","level":65,"members":true,"xpPerAction":137.5,"xpPerHour":209000},
+  {"name":"Master Farmers","level":94,"members":true,"xpPerAction":43.0,"xpPerHour":115000}
+ ],
+ "WOODCUTTING": [
+  {"name":"Regular trees","level":1,"members":false,"xpPerAction":25.0,"xpPerHour":12500,"outputs":[{"id":1511,"qty":1.0}]},
+  {"name":"Oak trees","level":15,"members":false,"xpPerAction":37.5,"xpPerHour":40000,"outputs":[{"id":1521,"qty":1.0}]},
+  {"name":"Willow trees","level":30,"members":false,"xpPerAction":67.5,"xpPerHour":74000,"outputs":[{"id":1519,"qty":1.0}]},
+  {"name":"Teak trees (no tick manipulation)","level":35,"members":true,"xpPerAction":85.0,"xpPerHour":90000,"outputs":[{"id":6333,"qty":1.0}]},
+  {"name":"Yew trees","level":60,"members":false,"xpPerAction":175.0,"xpPerHour":47000,"outputs":[{"id":1515,"qty":1.0}]},
+  {"name":"Redwood trees","level":90,"members":true,"xpPerAction":380.0,"xpPerHour":70000,"outputs":[{"id":19669,"qty":1.0}]}
+ ]
+}
