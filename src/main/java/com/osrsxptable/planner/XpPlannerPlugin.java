@@ -134,7 +134,7 @@ public class XpPlannerPlugin extends Plugin implements BossSession.BestStore
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
-		if (bosses == null || (event.getType() != ChatMessageType.GAMEMESSAGE && event.getType() != ChatMessageType.SPAM))
+		if (bosses == null || !readsType(event.getType()))
 		{
 			return;
 		}
@@ -177,6 +177,12 @@ public class XpPlannerPlugin extends Plugin implements BossSession.BestStore
 				return;
 			}
 		}
+	}
+
+	static boolean readsType(ChatMessageType type)
+	{
+		return type == ChatMessageType.GAMEMESSAGE || type == ChatMessageType.SPAM
+			|| type == ChatMessageType.FRIENDSCHATNOTIFICATION;
 	}
 
 	private void readChest(String name, int inventoryId)
@@ -282,6 +288,11 @@ public class XpPlannerPlugin extends Plugin implements BossSession.BestStore
 		{
 			pushStats();
 		}
+		if ((event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.HOPPING
+			|| event.getGameState() == GameState.CONNECTION_LOST) && bosses != null)
+		{
+			bosses.resetTicks();
+		}
 	}
 
 	@Subscribe
@@ -314,7 +325,8 @@ public class XpPlannerPlugin extends Plugin implements BossSession.BestStore
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (!XpPlannerConfig.GROUP.equals(event.getGroup()) || panel == null)
+		if (!XpPlannerConfig.GROUP.equals(event.getGroup()) || panel == null
+			|| !("defaultTarget".equals(event.getKey()) || "showMembersMethods".equals(event.getKey())))
 		{
 			return;
 		}

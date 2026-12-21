@@ -9,7 +9,7 @@ public final class KillLines
 {
 	static final int TIME_FIGHT = 1;
 	static final int TIME_RAID = 2;
-	static final int TIME_TOTAL = 3;
+	static final int TIME_RAID_TIMER = 3;
 
 	private static final String TIME = "([0-9]{1,3}(?::[0-9]{2}){1,2}(?:\\.[0-9]{1,2})?)";
 	private static final String PB_TAIL = "(\\s*\\(new personal best\\))?(?:\\.?\\s*Personal best:\\s*" + TIME + ")?";
@@ -20,12 +20,14 @@ public final class KillLines
 	private static final Pattern COUNT = Pattern.compile(
 		"^Your (?:subdued |completed )?(.+?) (?:(kill|completion|success|harvest|lap|total ticket) )?count is:?\\s*([0-9,]{1,13})\\.?$",
 		Pattern.CASE_INSENSITIVE);
-	private static final Pattern TOTAL = Pattern.compile(
-		"(?<!challenge )(?:total )?completion time:\\s*" + TIME + PB_TAIL, Pattern.CASE_INSENSITIVE);
+	private static final Pattern RAID_TIMER = Pattern.compile(
+		"(?:(?<!total )completion time:|The Fractured Archive: Total completion time:)\\s*" + TIME + PB_TAIL,
+		Pattern.CASE_INSENSITIVE);
 	private static final Pattern RAID = Pattern.compile(
 		"^Congratulations - your raid is complete!.*?Duration:\\s*" + TIME + PB_TAIL, Pattern.CASE_INSENSITIVE);
 	private static final Pattern FIGHT = Pattern.compile(
-		"^(?:(?:Fight |Challenge |Corrupted challenge )?duration:|Subdued in)\\s*" + TIME + PB_TAIL, Pattern.CASE_INSENSITIVE);
+		"(?<!lap )(?:(?:Fight |Challenge |Corrupted challenge )?duration:|Subdued in)\\s*" + TIME + PB_TAIL,
+		Pattern.CASE_INSENSITIVE);
 	private static final Pattern ROOM = Pattern.compile("^(?:Challenge complete:|Wave ')", Pattern.CASE_INSENSITIVE);
 
 	private KillLines()
@@ -111,10 +113,10 @@ public final class KillLines
 		{
 			return null;
 		}
-		Matcher m = TOTAL.matcher(text);
+		Matcher m = RAID_TIMER.matcher(text);
 		if (m.find())
 		{
-			return time(m, TIME_TOTAL);
+			return time(m, TIME_RAID_TIMER);
 		}
 		if (ROOM.matcher(text).find())
 		{

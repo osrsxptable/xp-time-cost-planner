@@ -425,7 +425,7 @@ public class PlannerPanel extends PluginPanel
 			{
 				name.setText(skill.getName());
 				right.setText("");
-				setDetails(null, null, 0);
+				setDetails(null, null, 0, null);
 				return null;
 			}
 			int current = xp[skill.ordinal()];
@@ -434,20 +434,24 @@ public class PlannerPanel extends PluginPanel
 			int target = PlanCalculator.targetXp(targetLevel, max);
 			TrainingMethod method = (TrainingMethod) methodBox.getSelectedItem();
 			Double own = rates.get(skill);
-			double ownRate = own == null ? Double.NaN : own;
+			if (own == null && useOwnRate.isSelected())
+			{
+				useOwnRate.setSelected(false);
+			}
 			useOwnRate.setEnabled(own != null);
+			boolean usingOwn = own != null && useOwnRate.isSelected();
 			PlanCalculator.SkillPlan plan = PlanCalculator.plan(current, target, method, price,
-				useOwnRate.isSelected() ? ownRate : Double.NaN);
+				usingOwn ? own : Double.NaN);
 
 			name.setText(skill.getName() + "  " + Experience.getLevelForXp(current));
 			String targetText = max ? "200M" : String.valueOf(targetLevel);
 			right.setText(plan.getXpLeft() == 0 ? "Done (" + targetText + ")"
 				: "→ " + targetText + "  " + formatHours(plan.getHours()));
-			setDetails(plan, method, current);
+			setDetails(plan, method, current, usingOwn ? own : null);
 			return plan;
 		}
 
-		private void setDetails(PlanCalculator.SkillPlan plan, TrainingMethod method, int current)
+		private void setDetails(PlanCalculator.SkillPlan plan, TrainingMethod method, int current, Double usedOwnRate)
 		{
 			if (plan == null)
 			{
@@ -467,14 +471,17 @@ public class PlannerPanel extends PluginPanel
 			ownRateLabel.setForeground(own == null ? ColorScheme.LIGHT_GRAY_COLOR : PROFIT);
 			if (method == null)
 			{
-				rateLabel.setText("No method listed");
-				hoursLabel.setText(" ");
+				rateLabel.setText(usedOwnRate == null ? "No method listed"
+					: "XP/h (yours): " + QuantityFormatter.formatNumber(Math.round(usedOwnRate)));
+				hoursLabel.setText(usedOwnRate == null ? " " : "Hours left: " + formatHours(plan.getHours()));
 				actionsLabel.setText(" ");
 				gpLabel.setText(" ");
 				noteLabel.setText(" ");
 				return;
 			}
-			rateLabel.setText("XP/h: " + QuantityFormatter.formatNumber(Math.round(method.getXpPerHour())));
+			rateLabel.setText(usedOwnRate == null
+				? "XP/h: " + QuantityFormatter.formatNumber(Math.round(method.getXpPerHour()))
+				: "XP/h (yours): " + QuantityFormatter.formatNumber(Math.round(usedOwnRate)));
 			hoursLabel.setText("Hours left: " + formatHours(plan.getHours()));
 			actionsLabel.setText("Actions left: " + (plan.getActions() < 0 ? "-"
 				: QuantityFormatter.formatNumber(plan.getActions())));

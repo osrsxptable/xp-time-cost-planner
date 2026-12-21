@@ -73,21 +73,60 @@ public class KillLinesTest
 	}
 
 	@Test
-	public void raidTimes()
+	public void raidTimesUseTheGamesRaidTimer()
 	{
-		KillLines.KillTime raid = KillLines.parseTime("<col=ef20ff>Congratulations - your raid is complete!</col><br>Team size: "
-			+ "<col=ff0000>Solo</col> Duration:</col> <col=ff0000>23:25.40</col> Personal best: </col><col=ff0000>20:19.20</col>");
-		assertEquals(1405.4, raid.getSeconds(), 1e-9);
-		assertEquals(1219.2, raid.getPreviousBest(), 1e-9);
-		assertEquals(KillLines.TIME_RAID, raid.getRank());
+		KillLines.KillTime cox = KillLines.parseTime("<col=ef20ff>Congratulations - your raid is complete!</col><br>Team size: "
+			+ "<col=ff0000>11-15 players</col> Duration:</col> <col=ff0000>23:25.40</col> Personal best: </col><col=ff0000>20:19.20</col>");
+		assertEquals(1405.4, cox.getSeconds(), 1e-9);
+		assertEquals(1219.2, cox.getPreviousBest(), 1e-9);
+		assertEquals(KillLines.TIME_RAID, cox.getRank());
+		KillLines.KillTime coxPb = KillLines.parseTime("<col=ef20ff>Congratulations - your raid is complete!</col><br>Team size: "
+			+ "<col=ff0000>24+ players</col> Duration:</col> <col=ff0000>37:04.20</col> (new personal best)</col>>");
+		assertEquals(2224.2, coxPb.getSeconds(), 1e-9);
+		assertTrue(coxPb.isNewBest());
 
-		KillLines.KillTime total = KillLines.parseTime("Challenge complete: The Wardens. Duration: <col=ef1020>5:12</col><br>"
-			+ "Tombs of Amascut: Expert Mode total completion time: <col=ef1020>22:47</col> (new personal best)");
-		assertEquals(1367, total.getSeconds(), 1e-9);
-		assertTrue(total.isNewBest());
-		assertEquals(KillLines.TIME_TOTAL, total.getRank());
+		KillLines.KillTime tob = KillLines.parseTime("Wave 'The Final Challenge' (Normal Mode) complete!<br>"
+			+ "Duration: <col=ff0000>2:42.0</col><br>Theatre of Blood completion time: <col=ff0000>17:00.20</col> (new personal best)");
+		assertEquals(1020.2, tob.getSeconds(), 1e-9);
+		assertTrue(tob.isNewBest());
+		assertEquals(KillLines.TIME_RAID_TIMER, tob.getRank());
+		assertNull(KillLines.parseTime("Theatre of Blood total completion time: <col=ff0000>24:40.20</col>. Personal best: 20:45.00"));
 
-		assertNull(KillLines.parseTime("Challenge complete: The Wardens. Duration: 9:40<br>"
-			+ "Tombs of Amascut: Expert Mode challenge completion time: 9:40. Personal best: 8:31"));
+		KillLines.KillTime toa = KillLines.parseTime("Challenge complete: The Wardens. Duration: <col=ef1020>9:40</col><br>"
+			+ "Tombs of Amascut: Expert Mode challenge completion time: <col=ef1020>9:40</col>. Personal best: 8:31");
+		assertEquals(580, toa.getSeconds(), 1e-9);
+		assertEquals(511, toa.getPreviousBest(), 1e-9);
+		assertEquals(KillLines.TIME_RAID_TIMER, toa.getRank());
+		assertNull(KillLines.parseTime("Tombs of Amascut total completion time: <col=ef1020>0:01</col> (new personal best)"));
+	}
+
+	@Test
+	public void teamSizePrefixedFightTimes()
+	{
+		KillLines.KillTime a = KillLines.parseTime("Team size: <col=ff0000>5 players</col> Fight duration: <col=ff0000>3:28</col> (new personal best)");
+		assertEquals(208, a.getSeconds(), 1e-9);
+		assertTrue(a.isNewBest());
+		KillLines.KillTime b = KillLines.parseTime("Team size: <col=ff0000>Solo</col> Fight duration: <col=ff0000>10:47</col>. Personal best: 8:44");
+		assertEquals(647, b.getSeconds(), 1e-9);
+		assertEquals(524, b.getPreviousBest(), 1e-9);
+		count("Your Nightmare kill count is: <col=ff0000>1,130</col>", "Nightmare", 1130);
+	}
+
+	@Test
+	public void runeliteFixtureCounts()
+	{
+		count("Your completed Chambers of Xeric count is: <col=ff0000>51</col>.", "Chambers of Xeric", 51);
+		count("Your completed Theatre of Blood: Entry Mode count is: <col=ff0000>73</col>.", "Theatre of Blood: Entry Mode", 73);
+		count("Your completion count for TzHaar-Ket-Rak's First Challenge is: <col=ff0000>3</col>.",
+			"TzHaar-Ket-Rak's First Challenge", 3);
+		count("Your Grotesque Guardians kill count is: <col=ff0000>179</col>.", "Grotesque Guardians", 179);
+		count("Your TzKal-Zuk kill count is: <col=ff0000>2</col>.", "TzKal-Zuk", 2);
+		assertNull(KillLines.parseCount("Your Prifddinas Agility Course lap count is: @mes_hl_red@2</col>."));
+		assertNull(KillLines.parseTime("Floor 5 time: <col=ff0000>3:10</col>. Personal best: 3:04<br>Overall time: <col=ff0000>7:47</col> (new personal best)<br>"));
+		assertNull(KillLines.parseTime("Lap duration: @mes_hl_red@1:01</col> (new personal best)."));
+		assertEquals(104 * 60 + 31.2, KillLines.parseTime("Duration: <col=ff0000>104:31.20</col> (new personal best)").getSeconds(), 1e-9);
+		assertEquals(134.2, KillLines.parseTime("Fight duration: <col=ff0000>2:41.40</col>. Personal best: 2:14.20").getPreviousBest(), 1e-9);
+		assertEquals(379.8, KillLines.parseTime("Subdued in <col=ef1020>6:19.80</col>. Personal best: 5:42.60.").getSeconds(), 1e-9);
+		assertEquals(624.2, KillLines.parseTime("Challenge duration: <col=ff0000>10:24.20</col>. Personal best: 7:52.40.").getSeconds(), 1e-9);
 	}
 }

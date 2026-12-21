@@ -1,11 +1,13 @@
 package com.osrsxptable.planner;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import net.runelite.api.ChatMessageType;
 import org.junit.Test;
 
 public class BossSessionTest
@@ -117,11 +119,11 @@ public class BossSessionTest
 	}
 
 	@Test
-	public void wholeRunTimeWinsOverRoomTime()
+	public void raidTimerWinsOverRoomTime()
 	{
 		BossSession s = new BossSession(null);
 		s.onCount(kc("Tombs of Amascut: Expert Mode", 3), 50, 30 * MIN);
-		s.onTime(new KillLines.KillTime(1450, null, false, KillLines.TIME_TOTAL), 50);
+		s.onTime(new KillLines.KillTime(1450, null, false, KillLines.TIME_RAID_TIMER), 50);
 		s.onTime(time(300), 50);
 		assertEquals(1450, only(s).getAverageSeconds(), 1e-9);
 	}
@@ -165,17 +167,127 @@ public class BossSessionTest
 	}
 
 	@Test
-	public void npcLootByNameOrRecentKill()
+	public void npcLootOnlyFromThatBoss()
 	{
 		BossSession s = new BossSession(null);
 		s.onCount(kc("Vorkath", 1), 10, 2 * MIN);
 		s.onTime(time(120), 10);
 		s.onNpcLoot("Vorkath", 200_000, 12);
 		s.onNpcLoot("Dusk", 50_000, 13);
-		s.onNpcLoot("Goblin", 5, 40);
+		s.onNpcLoot("Goblin", 5, 14);
 		BossSession.BossStats b = only(s);
-		assertEquals(250_000, b.getLoot());
-		assertEquals(250_000 * 30.0, b.getLootPerHour(), 1e-6);
+		assertEquals(200_000, b.getLoot());
+		assertEquals(200_000 * 30.0, b.getLootPerHour(), 1e-6);
+
+		BossSession g = new BossSession(null);
+		g.onNpcLoot("Sergeant Strongstack", 50_000, 98);
+		g.onCount(kc("General Graardor", 40), 100, MIN);
+		g.onNpcLoot("General Graardor", 30_000, 101);
+		assertEquals(30_000, only(g).getLoot());
+	}
+
+	@Test
+	public void lootLongAfterTheKillStillCountsForThatBoss()
+	{
+		BossSession s = new BossSession(null);
+		s.onCount(kc("Grotesque Guardians", 9), 21, MIN);
+		s.onNpcLoot("Dusk", 70_000, 40);
+		assertEquals(70_000, only(s).getLoot());
+	}
+
+	@Test
+	public void lootPerHourOnlyFromCountedKills()
+	{
+		BossSession s = new BossSession(null);
+		for (int i = 0; i < 3; i++)
+		{
+			s.onChestLoot("Barrows chest", 300_000, i * 500);
+			s.onCount(kc("Barrows chest", 10 + i), i * 500 + 1, (i + 1) * 5 * MIN);
+		}
+		BossSession.BossStats b = only(s);
+		assertEquals(900_000, b.getLoot());
+		assertEquals(12.0, b.getKillsPerHour(), 1e-9);
+		assertEquals(3_600_000.0, b.getLootPerHour(), 1e-6);
+		assertEquals(3_600_000.0, s.snapshot().getLootPerHour(), 1e-6);
+		assertEquals(b.getLootPerHour(), b.getLoot() / (double) b.getKills() * b.getKillsPerHour(), 1e-6);
+	}
+
+	@Test
+	public void coxRaidLineFromClanNotificationPairs()
+	{
+		assertTrue(XpPlannerPlugin.readsType(ChatMessageType.FRIENDSCHATNOTIFICATION));
+		assertTrue(XpPlannerPlugin.readsType(ChatMessageType.GAMEMESSAGE));
+		assertFalse(XpPlannerPlugin.readsType(ChatMessageType.PUBLICCHAT));
+		BossSession s = new BossSession(null);
+		s.onTime(KillLines.parseTime("<col=ef20ff>Congratulations - your raid is complete!</col><br>Team size: "
+			+ "<col=ff0000>24+ players</col> Duration:</col> <col=ff0000>37:04.20</col> (new personal best)</col>>"), 700);
+		s.onCount(KillLines.parseCount("Your completed Chambers of Xeric count is: <col=ff0000>51</col>."), 700, 40 * MIN);
+		BossSession.BossStats b = only(s);
+		assertEquals(2224.2, b.getAverageSeconds(), 1e-9);
+		assertEquals(2224.2, b.getBestSeconds(), 1e-9);
+		assertEquals(3_600_000.0 / 2_224_200, b.getKillsPerHour(), 1e-9);
+	}
+
+	@Test
+	public void theatreOfBloodSequenceUsesTheRaidTimer()
+	{
+		BossSession s = new BossSession(null);
+		String[] lines = {
+			"Wave 'The Final Challenge' (Normal Mode) complete!<br>Duration: <col=ff0000>2:42.0</col><br>"
+				+ "Theatre of Blood completion time: <col=ff0000>17:00.20</col> (new personal best)",
+			"Theatre of Blood total completion time: <col=ff0000>24:40.20</col>. Personal best: 20:45.00",
+		};
+		for (String line : lines)
+		{
+			KillLines.KillTime t = KillLines.parseTime(line);
+			if (t != null)
+			{
+				s.onTime(t, 900);
+			}
+		}
+		s.onCount(KillLines.parseCount("Your completed Theatre of Blood count is: <col=ff0000>73</col>."), 900, 30 * MIN);
+		assertEquals(1020.2, only(s).getAverageSeconds(), 1e-9);
+	}
+
+	@Test
+	public void tombsOfAmascutPairUsesTheRaidTimer()
+	{
+		BossSession s = new BossSession(null);
+		s.onTime(KillLines.parseTime("Challenge complete: The Wardens. Duration: <col=ef1020>9:40</col><br>"
+			+ "Tombs of Amascut: Expert Mode challenge completion time: <col=ef1020>9:40</col>. Personal best: 8:31"), 300);
+		assertNull(KillLines.parseTime("Tombs of Amascut total completion time: <col=ef1020>0:01</col> (new personal best)"));
+		s.onCount(KillLines.parseCount("Your completed Tombs of Amascut: Expert Mode count is: <col=ff0000>1</col>."), 300, 20 * MIN);
+		BossSession.BossStats b = only(s);
+		assertEquals(580, b.getAverageSeconds(), 1e-9);
+		assertEquals(511, b.getBestSeconds(), 1e-9);
+	}
+
+	@Test
+	public void nightmareTeamLinePairs()
+	{
+		BossSession s = new BossSession(null);
+		s.onCount(KillLines.parseCount("Your Nightmare kill count is: <col=ff0000>1130</col>"), 50, 10 * MIN);
+		s.onTime(KillLines.parseTime("Team size: <col=ff0000>5 players</col> Fight duration: <col=ff0000>3:28</col> (new personal best)"), 50);
+		assertEquals(208, only(s).getAverageSeconds(), 1e-9);
+	}
+
+	@Test
+	public void relogTickResetDoesNotPairOldLines()
+	{
+		BossSession s = new BossSession(null);
+		s.onTime(time(100), 5_000);
+		s.onNpcLoot("Vorkath", 90_000, 5_000);
+		s.resetTicks();
+		s.onCount(kc("Vorkath", 7), 3, 10 * MIN);
+		assertTrue(Double.isNaN(only(s).getAverageSeconds()));
+		assertEquals(0, only(s).getLoot());
+
+		BossSession n = new BossSession(null);
+		n.onTime(time(100), 5_000);
+		n.onCount(kc("Zulrah", 7), 3, 10 * MIN);
+		assertTrue(Double.isNaN(only(n).getAverageSeconds()));
+		n.onTime(time(70), 2);
+		assertTrue(Double.isNaN(only(n).getAverageSeconds()));
 	}
 
 	@Test

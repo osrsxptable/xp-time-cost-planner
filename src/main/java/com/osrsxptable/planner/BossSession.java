@@ -1,7 +1,9 @@
 package com.osrsxptable.planner;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,6 +16,15 @@ public class BossSession
 	static final long BREAK_MS = 30 * 60_000L;
 	static final int PAIR_TICKS = 1;
 	static final int LOOT_TICKS = 5;
+
+	private static final Map<String, String> LOOT_SOURCES;
+
+	static
+	{
+		Map<String, String> m = new HashMap<>();
+		m.put("dusk", "grotesque guardians");
+		LOOT_SOURCES = Collections.unmodifiableMap(m);
+	}
 
 	public interface BestStore
 	{
@@ -30,6 +41,8 @@ public class BossSession
 		final int tick;
 		Double seconds;
 		int rank;
+		long loot;
+		boolean chestLooted;
 
 		Kill(long at, int tick)
 		{
@@ -45,8 +58,6 @@ public class BossSession
 		int kc;
 		Double best;
 		Integer goal;
-		long loot;
-		int chestKillsLooted;
 
 		Boss(String name)
 		{
@@ -93,6 +104,19 @@ public class BossSession
 		return n.startsWith("the ") ? n.substring(4) : n;
 	}
 
+	private static boolean within(int tick, int earlier, int window)
+	{
+		int delta = tick - earlier;
+		return delta >= 0 && delta <= window;
+	}
+
+	public void resetTicks()
+	{
+		pendingTime = null;
+		pendingLoot.clear();
+		lastBoss = null;
+	}
+
 	public void onCount(KillLines.KillCount count, int tick, long now)
 	{
 		Boss boss = bosses.get(key(count.getBoss()));
@@ -109,7 +133,7 @@ public class BossSession
 		boss.kc = count.getCount();
 		boss.kills.add(new Kill(now, tick));
 		lastBoss = boss;
-		if (pendingTime != null && tick - pendingTimeTick <= PAIR_TICKS)
+		if (pendingTime != null && within(tick, pendingTimeTick, PAIR_TICKS))
 		{
 			applyTime(boss, pendingTime);
 		}
@@ -118,11 +142,11 @@ public class BossSession
 		while (it.hasNext())
 		{
 			Pending p = it.next();
-			if (tick - p.tick > LOOT_TICKS)
+			if (!within(tick, p.tick, LOOT_TICKS))
 			{
 				it.remove();
 			}
-			else if (p.chest ? addChestLoot(boss, p.source, p.value) : addLoot(boss, p.value))
+			else if (p.chest ? addChestLoot(boss, p.source, p.value) : addNpcLoot(boss, p.source, p.value))
 			{
 				it.remove();
 			}
@@ -131,7 +155,7 @@ public class BossSession
 
 	public void onTime(KillLines.KillTime time, int tick)
 	{
-		if (lastBoss != null && tick - lastBoss.last().tick <= PAIR_TICKS)
+		if (lastBoss != null && within(tick, lastBoss.last().tick, PAIR_TICKS))
 		{
 			Kill kill = lastBoss.last();
 			if (kill.seconds == null || time.getRank() > kill.rank)
@@ -140,7 +164,7 @@ public class BossSession
 			}
 			return;
 		}
-		if (pendingTime == null || tick - pendingTimeTick > PAIR_TICKS || time.getRank() > pendingTime.getRank())
+		if (pendingTime == null || !within(tick, pendingTimeTick, PAIR_TICKS) || time.getRank() > pendingTime.getRank())
 		{
 			pendingTime = time;
 			pendingTimeTick = tick;
@@ -171,22 +195,20 @@ public class BossSession
 		}
 	}
 
+	private static String lootKey(String npcName)
+	{
+		String k = key(npcName);
+		return LOOT_SOURCES.getOrDefault(k, k);
+	}
+
 	public void onNpcLoot(String npcName, long value, int tick)
 	{
-		if (value <= 0)
+		if (value <= 0 || npcName == null)
 		{
 			return;
 		}
-		Boss boss = npcName == null ? null : bosses.get(key(npcName));
-		if (boss == null && lastBoss != null && tick - lastBoss.last().tick <= LOOT_TICKS)
-		{
-			boss = lastBoss;
-		}
-		if (boss != null)
-		{
-			addLoot(boss, value);
-		}
-		else
+		Boss boss = bosses.get(lootKey(npcName));
+		if (boss == null || !addNpcLoot(boss, npcName, value))
 		{
 			addPending(new Pending(npcName, false, value, tick));
 		}
@@ -194,7 +216,7 @@ public class BossSession
 
 	private void addPending(Pending pending)
 	{
-		pendingLoot.removeIf(p -> pending.tick - p.tick > LOOT_TICKS);
+		pendingLoot.removeIf(p -> !within(pending.tick, p.tick, LOOT_TICKS));
 		pendingLoot.add(pending);
 	}
 
@@ -212,7 +234,7 @@ public class BossSession
 		Boss match = null;
 		for (Boss boss : bosses.values())
 		{
-			if (chestMatches(boss, chestName) && boss.chestKillsLooted < boss.kills.size()
+			if (chestMatches(boss, chestName) && !boss.last().chestLooted
 				&& (match == null || boss.last().at >= match.last().at))
 			{
 				match = boss;
@@ -231,18 +253,23 @@ public class BossSession
 
 	private static boolean addChestLoot(Boss boss, String chestName, long value)
 	{
-		if (!chestMatches(boss, chestName) || boss.chestKillsLooted >= boss.kills.size())
+		Kill kill = boss.last();
+		if (!chestMatches(boss, chestName) || kill.chestLooted)
 		{
 			return false;
 		}
-		boss.chestKillsLooted = boss.kills.size();
-		boss.loot += value;
+		kill.chestLooted = true;
+		kill.loot += value;
 		return true;
 	}
 
-	private static boolean addLoot(Boss boss, long value)
+	private static boolean addNpcLoot(Boss boss, String npcName, long value)
 	{
-		boss.loot += value;
+		if (!lootKey(npcName).equals(key(boss.name)))
+		{
+			return false;
+		}
+		boss.last().loot += value;
 		return true;
 	}
 
@@ -260,22 +287,29 @@ public class BossSession
 		return bosses.isEmpty();
 	}
 
+	static boolean[] countedKills(List<Long> killTimes, List<Double> killSeconds)
+	{
+		boolean[] counted = new boolean[killTimes.size()];
+		for (int i = 0; i < counted.length; i++)
+		{
+			long gap = i == 0 ? -1 : killTimes.get(i) - killTimes.get(i - 1);
+			counted[i] = (gap > 0 && gap <= BREAK_MS) || killSeconds.get(i) != null;
+		}
+		return counted;
+	}
+
 	static long activeMillis(List<Long> killTimes, List<Double> killSeconds)
 	{
-		if (killTimes.isEmpty())
+		boolean[] counted = countedKills(killTimes, killSeconds);
+		long active = 0;
+		for (int i = 0; i < counted.length; i++)
 		{
-			return 0;
-		}
-		Double first = killSeconds.get(0);
-		long active = first == null ? 0 : Math.round(first * 1000);
-		for (int i = 1; i < killTimes.size(); i++)
-		{
-			long gap = killTimes.get(i) - killTimes.get(i - 1);
+			long gap = i == 0 ? -1 : killTimes.get(i) - killTimes.get(i - 1);
 			if (gap > 0 && gap <= BREAK_MS)
 			{
 				active += gap;
 			}
-			else if (killSeconds.get(i) != null)
+			else if (counted[i])
 			{
 				active += Math.round(killSeconds.get(i) * 1000);
 			}
@@ -339,6 +373,7 @@ public class BossSession
 		List<BossStats> rows = new ArrayList<>();
 		long totalActive = 0;
 		long totalLoot = 0;
+		long totalCountedLoot = 0;
 		int totalKills = 0;
 		for (Boss boss : ordered)
 		{
@@ -356,32 +391,31 @@ public class BossSession
 					timed++;
 				}
 			}
+			boolean[] counted = countedKills(times, seconds);
 			long active = activeMillis(times, seconds);
-			int counted = seconds.get(0) == null ? boss.kills.size() - 1 : boss.kills.size();
-			counted -= skippedBreaks(times, seconds);
-			double kph = killsPerHour(counted, active);
+			int countedKills = 0;
+			long loot = 0;
+			long countedLoot = 0;
+			for (int i = 0; i < counted.length; i++)
+			{
+				long l = boss.kills.get(i).loot;
+				loot += l;
+				if (counted[i])
+				{
+					countedKills++;
+					countedLoot += l;
+				}
+			}
+			double kph = killsPerHour(countedKills, active);
 			rows.add(new BossStats(boss.name, boss.kills.size(), boss.kc, timed > 0 ? sum / timed : Double.NaN,
-				boss.best, kph, boss.loot, perHour(boss.loot, active), boss.goal,
+				boss.best, kph, loot, perHour(countedLoot, active), boss.goal,
 				boss.goal == null ? Double.NaN : hoursToGoal(boss.kc, boss.goal, kph)));
 			totalActive += active;
-			totalLoot += boss.loot;
+			totalLoot += loot;
+			totalCountedLoot += countedLoot;
 			totalKills += boss.kills.size();
 		}
-		return new Snapshot(rows, totalKills, totalLoot, totalActive, perHour(totalLoot, totalActive));
-	}
-
-	private static int skippedBreaks(List<Long> times, List<Double> seconds)
-	{
-		int skipped = 0;
-		for (int i = 1; i < times.size(); i++)
-		{
-			long gap = times.get(i) - times.get(i - 1);
-			if ((gap <= 0 || gap > BREAK_MS) && seconds.get(i) == null)
-			{
-				skipped++;
-			}
-		}
-		return skipped;
+		return new Snapshot(rows, totalKills, totalLoot, totalActive, perHour(totalCountedLoot, totalActive));
 	}
 
 	@Value

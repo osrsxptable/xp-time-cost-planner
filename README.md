@@ -23,7 +23,8 @@ leave the box empty to go back to the default.
 - **A kill-count goal per boss:** type a number (like 500) and it shows the hours left at your kills per hour.
 - **Best times and goals** are saved for each of your accounts in your RuneLite settings.
 
-Kill counts and kill times come from the game's own chat messages.
+Kill counts and kill times come from the game's own chat messages. For raids the time is the game's raid timer,
+the same one it uses for your personal best.
 Loot is valued at the same GE prices as above; raid, Barrows and Lunar Chest rewards are read when the reward
 window opens.
 
@@ -37,6 +38,7 @@ window opens.
 - Costs per hour that are not tied to one action (stamina potions, fees, cannonballs) are not counted.
 - Your rate and kills per hour count only the time you are actually training or killing: a gap of more than
   10 minutes between XP drops, or 30 minutes between kills, is left out as a break.
+  Loot per hour uses the loot from the same kills that kills per hour counts.
 
 ## Settings
 
