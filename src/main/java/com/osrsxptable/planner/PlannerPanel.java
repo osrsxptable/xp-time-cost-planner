@@ -12,10 +12,12 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.IntToLongFunction;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -27,6 +29,8 @@ import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.ui.components.materialtabs.MaterialTab;
+import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
 import net.runelite.client.util.QuantityFormatter;
 
 /**
@@ -45,31 +49,53 @@ public class PlannerPanel extends PluginPanel
 	private final JLabel totalGp = new JLabel();
 	private final JLabel skillsLeft = new JLabel();
 	private final JLabel status = new JLabel();
+	private final BossPanel bossPanel;
 
 	private int[] xp;
+	private Map<Skill, Double> rates = Collections.emptyMap();
 	private IntToLongFunction price = id -> 0;
 	private boolean defaultMax;
 	private boolean showMembers = true;
 
 	public PlannerPanel(Map<Skill, List<TrainingMethod>> allMethods, SkillIconManager icons)
 	{
+		this(allMethods, icons, (boss, goal) ->
+		{
+		});
+	}
+
+	public PlannerPanel(Map<Skill, List<TrainingMethod>> allMethods, SkillIconManager icons,
+		BiConsumer<String, Integer> onBossGoal)
+	{
 		this.allMethods = allMethods;
 		this.icons = icons;
 		setBorder(new EmptyBorder(8, 8, 8, 8));
 		setLayout(new BorderLayout(0, 6));
 
-		JPanel top = new JPanel(new GridLayout(0, 1, 0, 2));
-		top.setBorder(new EmptyBorder(6, 8, 6, 8));
-		top.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		JPanel header = new JPanel(new BorderLayout(0, 4));
+		header.setOpaque(false);
 		JLabel title = new JLabel("XP Time & Cost Planner");
 		title.setFont(FontManager.getRunescapeBoldFont());
 		title.setForeground(Color.WHITE);
-		top.add(title);
+		header.add(title, BorderLayout.NORTH);
+		JPanel display = new JPanel(new BorderLayout());
+		display.setOpaque(false);
+		MaterialTabGroup tabs = new MaterialTabGroup(display);
+		tabs.setLayout(new GridLayout(1, 0, 4, 0));
+		header.add(tabs, BorderLayout.CENTER);
+		add(header, BorderLayout.NORTH);
+		add(display, BorderLayout.CENTER);
+
+		JPanel skillsView = new JPanel(new BorderLayout(0, 6));
+		skillsView.setOpaque(false);
+		JPanel top = new JPanel(new GridLayout(0, 1, 0, 2));
+		top.setBorder(new EmptyBorder(6, 8, 6, 8));
+		top.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		top.add(skillsLeft);
 		top.add(totalHours);
 		top.add(totalGp);
 		top.add(status);
-		add(top, BorderLayout.NORTH);
+		skillsView.add(top, BorderLayout.NORTH);
 
 		JPanel list = new JPanel();
 		list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
@@ -79,7 +105,25 @@ public class PlannerPanel extends PluginPanel
 			rows.put(skill, row);
 			list.add(row);
 		}
-		add(list, BorderLayout.CENTER);
+		skillsView.add(list, BorderLayout.CENTER);
+
+		bossPanel = new BossPanel(onBossGoal);
+		MaterialTab skillsTab = new MaterialTab("Skills", tabs, skillsView);
+		MaterialTab bossesTab = new MaterialTab("Bosses", tabs, bossPanel);
+		tabs.addTab(skillsTab);
+		tabs.addTab(bossesTab);
+		tabs.select(skillsTab);
+		refresh();
+	}
+
+	public void setBosses(BossSession.Snapshot snapshot)
+	{
+		bossPanel.setSnapshot(snapshot);
+	}
+
+	public void setRates(Map<Skill, Double> rates)
+	{
+		this.rates = rates == null ? Collections.emptyMap() : rates;
 		refresh();
 	}
 
@@ -169,6 +213,19 @@ public class PlannerPanel extends PluginPanel
 		return QuantityFormatter.quantityToStackSize(Math.abs(gp)) + " gp";
 	}
 
+	static String formatRate(double xpPerHour)
+	{
+		if (xpPerHour >= 10_000)
+		{
+			return Math.round(xpPerHour / 1000) + "k";
+		}
+		if (xpPerHour >= 1000)
+		{
+			return String.format(Locale.ROOT, "%.1fk", xpPerHour / 1000);
+		}
+		return String.valueOf(Math.round(xpPerHour));
+	}
+
 	private static void setGpLabel(JLabel label, String prefix, Long gp, boolean hasItems)
 	{
 		if (!hasItems || gp == null)
@@ -217,6 +274,8 @@ public class PlannerPanel extends PluginPanel
 		private final JTextField targetField = new JTextField();
 		private final JLabel xpLeftLabel = new JLabel();
 		private final JLabel rateLabel = new JLabel();
+		private final JLabel ownRateLabel = new JLabel();
+		private final JCheckBox useOwnRate = new JCheckBox("Plan with my rate");
 		private final JLabel hoursLabel = new JLabel();
 		private final JLabel actionsLabel = new JLabel();
 		private final JLabel gpLabel = new JLabel();
@@ -280,6 +339,11 @@ public class PlannerPanel extends PluginPanel
 			details.add(methodBox);
 			details.add(xpLeftLabel);
 			details.add(rateLabel);
+			details.add(ownRateLabel);
+			useOwnRate.setOpaque(false);
+			useOwnRate.setToolTipText("Work out the hours with your XP rate from this session");
+			useOwnRate.addActionListener(e -> refresh());
+			details.add(useOwnRate);
 			details.add(hoursLabel);
 			details.add(actionsLabel);
 			details.add(gpLabel);
@@ -369,7 +433,11 @@ public class PlannerPanel extends PluginPanel
 			int targetLevel = customTarget > 0 ? customTarget : 99;
 			int target = PlanCalculator.targetXp(targetLevel, max);
 			TrainingMethod method = (TrainingMethod) methodBox.getSelectedItem();
-			PlanCalculator.SkillPlan plan = PlanCalculator.plan(current, target, method, price);
+			Double own = rates.get(skill);
+			double ownRate = own == null ? Double.NaN : own;
+			useOwnRate.setEnabled(own != null);
+			PlanCalculator.SkillPlan plan = PlanCalculator.plan(current, target, method, price,
+				useOwnRate.isSelected() ? ownRate : Double.NaN);
 
 			name.setText(skill.getName() + "  " + Experience.getLevelForXp(current));
 			String targetText = max ? "200M" : String.valueOf(targetLevel);
@@ -385,6 +453,7 @@ public class PlannerPanel extends PluginPanel
 			{
 				xpLeftLabel.setText("XP left: -");
 				rateLabel.setText(" ");
+				ownRateLabel.setText(" ");
 				hoursLabel.setText(" ");
 				actionsLabel.setText(" ");
 				gpLabel.setText(" ");
@@ -393,6 +462,9 @@ public class PlannerPanel extends PluginPanel
 			}
 			xpLeftLabel.setText("XP: " + QuantityFormatter.formatNumber(current) + "  left: "
 				+ QuantityFormatter.formatNumber(plan.getXpLeft()));
+			Double own = rates.get(skill);
+			ownRateLabel.setText("Your rate this session: " + (own == null ? "-" : formatRate(own) + " XP/h"));
+			ownRateLabel.setForeground(own == null ? ColorScheme.LIGHT_GRAY_COLOR : PROFIT);
 			if (method == null)
 			{
 				rateLabel.setText("No method listed");

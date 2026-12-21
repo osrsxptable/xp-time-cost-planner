@@ -80,12 +80,19 @@ public final class PlanCalculator
 	/** The plan for one skill with the chosen method. */
 	public static SkillPlan plan(int currentXp, int targetXp, TrainingMethod method, IntToLongFunction price)
 	{
+		return plan(currentXp, targetXp, method, price, Double.NaN);
+	}
+
+	public static SkillPlan plan(int currentXp, int targetXp, TrainingMethod method, IntToLongFunction price,
+		double ownXpPerHour)
+	{
 		int left = xpLeft(currentXp, targetXp);
+		boolean own = ownXpPerHour > 0;
 		if (method == null)
 		{
-			return new SkillPlan(left, Double.NaN, -1, null);
+			return new SkillPlan(left, own ? hours(left, ownXpPerHour) : Double.NaN, -1, null);
 		}
-		return new SkillPlan(left, hours(left, method.getXpPerHour()),
+		return new SkillPlan(left, hours(left, own ? ownXpPerHour : method.getXpPerHour()),
 			actions(left, method.getXpPerAction()), gpToTarget(method, left, price));
 	}
 

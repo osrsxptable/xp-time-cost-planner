@@ -122,6 +122,17 @@ public class PlanCalculatorTest
 	}
 
 	@Test
+	public void ownRateReplacesMethodRateForHours()
+	{
+		PlanCalculator.SkillPlan p = PlanCalculator.plan(0, 19_000, COOKING, prices(), 95_000);
+		assertEquals(0.2, p.getHours(), 1e-9);
+		assertEquals(100, p.getActions());
+		assertEquals(Long.valueOf(10_000), p.getGp());
+		assertEquals(19_000 / 250_000.0, PlanCalculator.plan(0, 19_000, COOKING, prices(), Double.NaN).getHours(), 1e-9);
+		assertEquals(2.0, PlanCalculator.plan(0, 100_000, null, prices(), 50_000).getHours(), 1e-9);
+	}
+
+	@Test
 	public void parseTarget()
 	{
 		assertEquals(99, PlannerPanel.parseTarget(" 99 "));

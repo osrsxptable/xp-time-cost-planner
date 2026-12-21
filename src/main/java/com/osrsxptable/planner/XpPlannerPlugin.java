@@ -7,6 +7,7 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,17 +15,28 @@ import java.util.Set;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.Item;
+import net.runelite.api.ItemContainer;
+import net.runelite.api.NPCComposition;
 import net.runelite.api.Skill;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.StatChanged;
+import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.RuneScapeProfileChanged;
+import net.runelite.client.events.ServerNpcLoot;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.ItemStack;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
@@ -34,11 +46,19 @@ import net.runelite.client.ui.NavigationButton;
 @Slf4j
 @PluginDescriptor(
 	name = "XP Time & Cost Planner",
-	description = "Hours and GP cost or profit to 99 or 200M per skill, with a choice of training methods",
+	description = "Hours and GP cost or profit to 99 or 200M per skill, and hours to your boss kill-count goals",
 	tags = {"xp", "99", "max", "planner", "skilling", "cost", "hours"}
 )
-public class XpPlannerPlugin extends Plugin
+public class XpPlannerPlugin extends Plugin implements BossSession.BestStore
 {
+	private static final Object[][] CHESTS = {
+		{InterfaceID.RAIDS_REWARDS, "Chambers of Xeric", InventoryID.RAIDS_REWARDS},
+		{InterfaceID.TOB_CHESTS, "Theatre of Blood", InventoryID.TOB_CHESTS},
+		{InterfaceID.TOA_CHESTS, "Tombs of Amascut", InventoryID.TOA_CHESTS},
+		{InterfaceID.BARROWS_REWARD, "Barrows chest", InventoryID.TRAIL_REWARDINV},
+		{InterfaceID.PMOON_REWARD, "Lunar Chest", InventoryID.PMOON_REWARDINV},
+	};
+
 	@Inject
 	private Client client;
 
@@ -60,17 +80,25 @@ public class XpPlannerPlugin extends Plugin
 	@Inject
 	private Gson gson;
 
+	@Inject
+	private ConfigManager configManager;
+
 	private PlannerPanel panel;
 	private NavigationButton navButton;
 	private Set<Integer> itemIds;
 	private boolean dirty;
+	private boolean bossesDirty;
+	private BossSession bosses;
+	private SessionRate xpRates;
 
 	@Override
 	protected void startUp() throws Exception
 	{
 		Map<Skill, List<TrainingMethod>> methods = MethodData.load(gson);
 		itemIds = MethodData.itemIds(methods);
-		panel = new PlannerPanel(methods, skillIconManager);
+		bosses = new BossSession(this);
+		xpRates = new SessionRate();
+		panel = new PlannerPanel(methods, skillIconManager, this::setBossGoal);
 		panel.setOptions(config.defaultTarget() == XpPlannerConfig.DefaultTarget.MAX_XP, config.showMembersMethods());
 
 		BufferedImage icon = buildIcon();
@@ -90,6 +118,157 @@ public class XpPlannerPlugin extends Plugin
 		clientToolbar.removeNavigation(navButton);
 		panel = null;
 		navButton = null;
+		bosses = null;
+		xpRates = null;
+	}
+
+	@Subscribe
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
+	{
+		bosses = new BossSession(this);
+		xpRates = new SessionRate();
+		bossesDirty = true;
+		dirty = true;
+	}
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		if (bosses == null || (event.getType() != ChatMessageType.GAMEMESSAGE && event.getType() != ChatMessageType.SPAM))
+		{
+			return;
+		}
+		int tick = client.getTickCount();
+		KillLines.KillCount count = KillLines.parseCount(event.getMessage());
+		if (count != null)
+		{
+			bosses.onCount(count, tick, System.currentTimeMillis());
+			bossesDirty = true;
+			return;
+		}
+		KillLines.KillTime time = KillLines.parseTime(event.getMessage());
+		if (time != null)
+		{
+			bosses.onTime(time, tick);
+			bossesDirty = true;
+		}
+	}
+
+	@Subscribe
+	public void onServerNpcLoot(ServerNpcLoot event)
+	{
+		if (bosses == null)
+		{
+			return;
+		}
+		NPCComposition npc = event.getComposition();
+		bosses.onNpcLoot(npc == null ? null : npc.getName(), value(event.getItems()), client.getTickCount());
+		bossesDirty = true;
+	}
+
+	@Subscribe
+	public void onWidgetLoaded(WidgetLoaded event)
+	{
+		for (Object[] chest : CHESTS)
+		{
+			if ((int) chest[0] == event.getGroupId())
+			{
+				clientThread.invokeLater(() -> readChest((String) chest[1], (int) chest[2]));
+				return;
+			}
+		}
+	}
+
+	private void readChest(String name, int inventoryId)
+	{
+		ItemContainer container = client.getItemContainer(inventoryId);
+		if (bosses == null || container == null)
+		{
+			return;
+		}
+		long total = 0;
+		for (Item item : container.getItems())
+		{
+			if (item.getId() > 0 && item.getQuantity() > 0)
+			{
+				total += (long) itemManager.getItemPrice(item.getId()) * item.getQuantity();
+			}
+		}
+		bosses.onChestLoot(name, total, client.getTickCount());
+		bossesDirty = true;
+	}
+
+	private long value(Collection<ItemStack> items)
+	{
+		long total = 0;
+		for (ItemStack item : items)
+		{
+			if (item.getId() > 0 && item.getQuantity() > 0)
+			{
+				total += (long) itemManager.getItemPrice(item.getId()) * item.getQuantity();
+			}
+		}
+		return total;
+	}
+
+	private void setBossGoal(String boss, Integer goal)
+	{
+		clientThread.invokeLater(() ->
+		{
+			if (bosses == null)
+			{
+				return;
+			}
+			bosses.setGoal(boss, goal);
+			if (goal == null)
+			{
+				configManager.unsetRSProfileConfiguration(XpPlannerConfig.GROUP, "bossGoal." + slug(boss));
+			}
+			else
+			{
+				configManager.setRSProfileConfiguration(XpPlannerConfig.GROUP, "bossGoal." + slug(boss), goal);
+			}
+			bossesDirty = true;
+		});
+	}
+
+	static String slug(String boss)
+	{
+		return boss.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
+	}
+
+	@Override
+	public Double loadBest(String boss)
+	{
+		String v = configManager.getRSProfileConfiguration(XpPlannerConfig.GROUP, "bossBest." + slug(boss));
+		try
+		{
+			return v == null ? null : Double.valueOf(v);
+		}
+		catch (NumberFormatException e)
+		{
+			return null;
+		}
+	}
+
+	@Override
+	public Integer loadGoal(String boss)
+	{
+		String v = configManager.getRSProfileConfiguration(XpPlannerConfig.GROUP, "bossGoal." + slug(boss));
+		try
+		{
+			return v == null ? null : Integer.valueOf(v);
+		}
+		catch (NumberFormatException e)
+		{
+			return null;
+		}
+	}
+
+	@Override
+	public void saveBest(String boss, double seconds)
+	{
+		configManager.setRSProfileConfiguration(XpPlannerConfig.GROUP, "bossBest." + slug(boss), seconds);
 	}
 
 	@Subscribe
@@ -108,6 +287,10 @@ public class XpPlannerPlugin extends Plugin
 	@Subscribe
 	public void onStatChanged(StatChanged event)
 	{
+		if (xpRates != null)
+		{
+			xpRates.onXp(event.getSkill(), event.getXp(), System.currentTimeMillis());
+		}
 		dirty = true;
 	}
 
@@ -118,6 +301,13 @@ public class XpPlannerPlugin extends Plugin
 		{
 			dirty = false;
 			pushStats();
+		}
+		if (bossesDirty && panel != null && bosses != null)
+		{
+			bossesDirty = false;
+			BossSession.Snapshot snapshot = bosses.snapshot();
+			PlannerPanel p = panel;
+			SwingUtilities.invokeLater(() -> p.setBosses(snapshot));
 		}
 	}
 
@@ -156,8 +346,13 @@ public class XpPlannerPlugin extends Plugin
 			prices.put(id, (long) itemManager.getItemPrice(id));
 		}
 		int[] snapshot = xp;
+		Map<Skill, Double> rates = xpRates == null ? null : xpRates.rates();
 		PlannerPanel p = panel;
-		SwingUtilities.invokeLater(() -> p.setData(snapshot, id -> prices.getOrDefault(id, 0L)));
+		SwingUtilities.invokeLater(() ->
+		{
+			p.setRates(rates);
+			p.setData(snapshot, id -> prices.getOrDefault(id, 0L));
+		});
 	}
 
 	/** A small "XP" badge for the sidebar button. */
