@@ -36,7 +36,7 @@ and sends nothing anywhere.
 ## Data
 
 Rates and items come from the OSRS Wiki as of December 2026.
-Rates and explanations are at osrsxptable.com.
+Rates and explanations are at [osrsxptable.com](https://osrsxptable.com/).
 
 ## Building
 
