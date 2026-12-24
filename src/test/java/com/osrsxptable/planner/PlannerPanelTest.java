@@ -261,7 +261,9 @@ public class PlannerPanelTest
 		methods.put(Skill.WOODCUTTING, MethodData.load(new Gson()).get(Skill.WOODCUTTING));
 		PlannerPanel panel = new PlannerPanel(methods, null, (boss, goal) ->
 		{
-		}, plans::save);
+		}, plans::save, () ->
+		{
+		});
 		panel.setPlans(plans.load());
 		panel.setData(xp(50), id -> 10);
 		return panel;
@@ -404,13 +406,16 @@ public class PlannerPanelTest
 			PlannerPanel panel = new PlannerPanel(methods, new SkillIconManager());
 			panel.setOptions(true, true);
 			panel.setData(xp(level), id -> id % 7 == 0 ? 0 : id);
+			panel.setSlayerTask(1_234, 12.5);
+			panel.setBosses(PanelPreview.bosses());
 			PlannerPanel.trainableSkills().forEach(s -> panel.expand(s, true));
-			for (int item = 0; item < 10; item++)
+			for (int item = 0; item < 11; item++)
 			{
 				for (JComboBox<?> box : all(panel, JComboBox.class, new ArrayList<>()))
 				{
 					box.setSelectedIndex(Math.min(item, box.getItemCount() - 1));
 				}
+				PanelPreview.showTab(panel, item == 10 ? "Bosses" : "Skills");
 				all(panel, Component.class, new ArrayList<>()).forEach(Component::invalidate);
 				panel.setSize(PluginPanel.PANEL_WIDTH, panel.getPreferredSize().height);
 				layout(panel);
@@ -438,5 +443,41 @@ public class PlannerPanelTest
 				}
 			}
 		}
+	}
+
+	@Test
+	public void slayerTaskLineShowsCountThenTimeAndHidesWithoutATask() throws Exception
+	{
+		PlannerPanel panel = only(Skill.SLAYER, 80);
+		panel.setSlayerTask(87, Double.NaN);
+		assertTrue(labels(panel).contains("Task: 87 left"));
+		panel.setSlayerTask(87, 41 / 60.0);
+		assertTrue(labels(panel).contains("Task: 87 left, about 41 m"));
+		panel.setSlayerTask(0, Double.NaN);
+		assertFalse(labels(panel).toString().contains("Task:"));
+	}
+
+	@Test
+	public void netLeavesOutBossesWithoutLootSeen() throws Exception
+	{
+		BossSession session = new BossSession(null);
+		for (int i = 1; i <= 2; i++)
+		{
+			session.onSupply(new SupplyUse.Used("Shark", 8_000), i * 600_000L - 1_000);
+			session.onCount(new KillLines.KillCount("Wintertodt", i), i * 1_000, i * 600_000L);
+		}
+		PlannerPanel panel = only(Skill.SLAYER, 80);
+		PanelPreview.showTab(panel, "Bosses");
+		panel.setBosses(session.snapshot());
+		assertTrue(labels(panel).toString().contains("Supplies"));
+		assertFalse(labels(panel).toString().contains("Net"));
+
+		session.onSupply(new SupplyUse.Used("Shark", 2_000), 1_790_000);
+		session.onCount(new KillLines.KillCount("Vorkath", 1), 3_000, 1_800_000);
+		session.onTime(new KillLines.KillTime(120, null, false, KillLines.TIME_FIGHT), 3_000);
+		session.onNpcLoot("Vorkath", 9_000, 3_000);
+		panel.setBosses(session.snapshot());
+		assertTrue(labels(panel).toString(), labels(panel).contains("Net: 7,000 gp"));
+		assertTrue(labels(panel).contains("Not in net, no loot seen: Wintertodt"));
 	}
 }

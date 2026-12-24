@@ -7,9 +7,6 @@ import java.util.function.IntToLongFunction;
 import lombok.Value;
 import net.runelite.api.Experience;
 
-/**
- * Splits the way to a target into steps, using the best usable method at each level.
- */
 public final class TrainingPath
 {
 	public enum Choice
@@ -31,7 +28,6 @@ public final class TrainingPath
 		}
 	}
 
-	/** One stretch of XP; the method is null when none is usable there. */
 	@Value
 	public static class Step
 	{

@@ -11,7 +11,6 @@ public final class SavedPlans
 	private static final String METHOD = "skillMethod.";
 	private static final String TARGET = "skillTarget.";
 
-	/** String settings of one game account; a null value removes the key. */
 	public interface Settings
 	{
 		String get(String key);
@@ -19,7 +18,6 @@ public final class SavedPlans
 		void set(String key, String value);
 	}
 
-	/** The picked method or path, or null; the target is 0 for the default, -1 for 200M, else a level. */
 	@Value
 	public static class Plan
 	{

@@ -41,16 +41,12 @@ import net.runelite.client.ui.components.materialtabs.MaterialTab;
 import net.runelite.client.ui.components.materialtabs.MaterialTabGroup;
 import net.runelite.client.util.QuantityFormatter;
 
-/**
- * Side panel: a summary on top and one collapsible row per skill.
- * All methods run on the Swing thread.
- */
 public class PlannerPanel extends PluginPanel
 {
-	private static final Color PROFIT = new Color(0x4C, 0xC1, 0x52);
-	private static final Color COST = new Color(0xE0, 0x6C, 0x5A);
-	private static final Color WARNING = new Color(0xE5, 0xB0, 0x4C);
-	private static final int TEXT_WIDTH = PANEL_WIDTH - 32;
+	static final Color PROFIT = new Color(0x4C, 0xC1, 0x52);
+	static final Color COST = new Color(0xE0, 0x6C, 0x5A);
+	static final Color WARNING = new Color(0xE5, 0xB0, 0x4C);
+	static final int TEXT_WIDTH = PANEL_WIDTH - 32;
 	private static final int STEP_TEXT_WIDTH = TEXT_WIDTH - 12;
 
 	private final Map<Skill, List<TrainingMethod>> allMethods;
@@ -62,10 +58,13 @@ public class PlannerPanel extends PluginPanel
 	private final JLabel skillsLeft = new JLabel();
 	private final JLabel status = new JLabel();
 	private final BossPanel bossPanel;
+	private final ActivityPanel activityPanel;
 
 	private int[] xp;
 	private Map<Skill, Double> rates = Collections.emptyMap();
 	private IntToLongFunction price = id -> 0;
+	private int slayerLeft;
+	private double slayerHours = Double.NaN;
 	private boolean defaultMax;
 	private boolean showMembers = true;
 
@@ -75,11 +74,14 @@ public class PlannerPanel extends PluginPanel
 		{
 		}, (skill, plan) ->
 		{
+		}, () ->
+		{
 		});
 	}
 
 	public PlannerPanel(Map<Skill, List<TrainingMethod>> allMethods, SkillIconManager icons,
-		BiConsumer<String, Integer> onBossGoal, BiConsumer<Skill, SavedPlans.Plan> onPlan)
+		BiConsumer<String, Integer> onBossGoal, BiConsumer<Skill, SavedPlans.Plan> onPlan,
+		Runnable onClearActivity)
 	{
 		this.allMethods = allMethods;
 		this.onPlan = onPlan;
@@ -123,10 +125,12 @@ public class PlannerPanel extends PluginPanel
 		skillsView.add(list, BorderLayout.CENTER);
 
 		bossPanel = new BossPanel(onBossGoal);
+		activityPanel = new ActivityPanel(onClearActivity);
 		MaterialTab skillsTab = new MaterialTab("Skills", tabs, skillsView);
 		MaterialTab bossesTab = new MaterialTab("Bosses", tabs, bossPanel);
 		tabs.addTab(skillsTab);
 		tabs.addTab(bossesTab);
+		tabs.addTab(new MaterialTab("Activity", tabs, activityPanel));
 		tabs.select(skillsTab);
 		refresh();
 	}
@@ -136,13 +140,24 @@ public class PlannerPanel extends PluginPanel
 		bossPanel.setSnapshot(snapshot);
 	}
 
+	public void setActivity(ActivityLog.View view)
+	{
+		activityPanel.setView(view);
+	}
+
+	public void setSlayerTask(int left, double hours)
+	{
+		slayerLeft = left;
+		slayerHours = hours;
+		refresh();
+	}
+
 	public void setRates(Map<Skill, Double> rates)
 	{
 		this.rates = rates == null ? Collections.emptyMap() : rates;
 		refresh();
 	}
 
-	/** All skills except the deprecated overall entry. */
 	static List<Skill> trainableSkills()
 	{
 		List<Skill> list = new ArrayList<>();
@@ -164,14 +179,12 @@ public class PlannerPanel extends PluginPanel
 		refresh();
 	}
 
-	/** Shows the saved plans of an account; a skill without one goes back to the defaults. */
 	public void setPlans(Map<Skill, SavedPlans.Plan> plans)
 	{
 		rows.forEach((skill, row) -> row.setPlan(plans.getOrDefault(skill, SavedPlans.Plan.NONE)));
 		refresh();
 	}
 
-	/** New skill XP (indexed by Skill ordinal) and a price lookup; xp may be null when logged out. */
 	public void setData(int[] xp, IntToLongFunction price)
 	{
 		this.xp = xp;
@@ -228,7 +241,7 @@ public class PlannerPanel extends PluginPanel
 		return count + (count == 1 ? "~skill" : "~skills");
 	}
 
-	private static void addRow(JPanel panel, Component row)
+	static void addRow(JPanel panel, Component row)
 	{
 		GridBagConstraints c = new GridBagConstraints();
 		c.gridx = 0;
@@ -238,8 +251,7 @@ public class PlannerPanel extends PluginPanel
 		panel.add(row, c);
 	}
 
-	/** Sets the text broken into lines that fit the width, never at a "~"; an empty text hides the label. */
-	private static void setText(JLabel label, String text, int width)
+	static void setText(JLabel label, String text, int width)
 	{
 		label.setVisible(!text.isEmpty());
 		FontMetrics metrics = label.getFontMetrics(label.getFont());
@@ -324,6 +336,16 @@ public class PlannerPanel extends PluginPanel
 		return QuantityFormatter.formatNumber(Math.round(h)) + " h";
 	}
 
+	private static String taskText(int left, double hours)
+	{
+		if (left <= 0)
+		{
+			return "";
+		}
+		return "Task: " + QuantityFormatter.formatNumber(left) + " left" + (Double.isNaN(hours) ? ""
+			: ", about " + BossPanel.formatSpan(Math.max(60_000L, Math.round(hours * 3_600_000))));
+	}
+
 	static String formatGp(long gp)
 	{
 		return QuantityFormatter.quantityToStackSize(Math.abs(gp)) + " gp";
@@ -376,7 +398,6 @@ public class PlannerPanel extends PluginPanel
 		return target == 0 ? "" : target < 0 ? "200M" : String.valueOf(target);
 	}
 
-	/** Parses "99", "200m", "200M" or "max"; returns 0 when invalid, -1 for 200M XP. */
 	static int parseTarget(String text)
 	{
 		String t = text.trim().toLowerCase(Locale.ROOT);
@@ -400,6 +421,7 @@ public class PlannerPanel extends PluginPanel
 		private final Skill skill;
 		private final JLabel name = new JLabel();
 		private final JLabel right = new JLabel();
+		private final JLabel task = new JLabel();
 		private final JPanel details = new JPanel(new GridBagLayout());
 		private final JPanel stepList = new JPanel(new GridBagLayout());
 		private final JComboBox<Object> methodBox = new JComboBox<>();
@@ -412,7 +434,6 @@ public class PlannerPanel extends PluginPanel
 		private final JLabel actionsLabel = new JLabel();
 		private final JLabel gpLabel = new JLabel();
 		private final JLabel noteLabel = new JLabel();
-		/** Target typed by the user: 0 = default, -1 = 200M, else a level. */
 		private int customTarget;
 		private String picked;
 		private boolean updating;
@@ -424,7 +445,7 @@ public class PlannerPanel extends PluginPanel
 			setLayout(new BorderLayout());
 			setBorder(new EmptyBorder(0, 0, 4, 0));
 
-			JPanel header = new JPanel(new BorderLayout(6, 0));
+			JPanel header = new JPanel(new BorderLayout(6, 2));
 			header.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 			header.setBorder(new EmptyBorder(4, 6, 4, 6));
 			header.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -436,6 +457,8 @@ public class PlannerPanel extends PluginPanel
 			right.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 			header.add(name, BorderLayout.WEST);
 			header.add(right, BorderLayout.EAST);
+			task.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+			header.add(task, BorderLayout.SOUTH);
 			header.addMouseListener(new MouseAdapter()
 			{
 				@Override
@@ -547,7 +570,6 @@ public class PlannerPanel extends PluginPanel
 			return list;
 		}
 
-		/** Selects the picked entry when it is listed, else the first one, the fastest path. */
 		void reloadMethods()
 		{
 			List<TrainingMethod> methods = visibleMethods();
@@ -573,6 +595,7 @@ public class PlannerPanel extends PluginPanel
 
 		PlanCalculator.SkillPlan update()
 		{
+			line(task, skill == Skill.SLAYER && xp != null ? taskText(slayerLeft, slayerHours) : "");
 			Object selected = methodBox.getSelectedItem();
 			methodBox.setToolTipText(selected == null ? null : selected.toString());
 			if (xp == null)

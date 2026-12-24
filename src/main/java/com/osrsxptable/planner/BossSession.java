@@ -6,9 +6,12 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 import lombok.Value;
 
 public class BossSession
@@ -23,6 +26,8 @@ public class BossSession
 	{
 		Map<String, String> m = new HashMap<>();
 		m.put("dusk", "grotesque guardians");
+		m.put("branda the fire queen", "royal titans");
+		m.put("eldric the ice king", "royal titans");
 		LOOT_SOURCES = Collections.unmodifiableMap(m);
 	}
 
@@ -37,6 +42,9 @@ public class BossSession
 
 	private static final class Kill
 	{
+		final List<SupplyUse.Used> used = new ArrayList<>();
+		long millis;
+		long span;
 		final long at;
 		final int tick;
 		Double seconds;
@@ -55,6 +63,8 @@ public class BossSession
 	{
 		final String name;
 		final List<Kill> kills = new ArrayList<>();
+		long active;
+		int countedKills;
 		int kc;
 		Double best;
 		Integer goal;
@@ -89,6 +99,7 @@ public class BossSession
 	private final BestStore store;
 	private final Map<String, Boss> bosses = new LinkedHashMap<>();
 	private final List<Pending> pendingLoot = new ArrayList<>();
+	private final TreeMap<Long, List<SupplyUse.Used>> supplies = new TreeMap<>();
 	private KillLines.KillTime pendingTime;
 	private int pendingTimeTick;
 	private Boss lastBoss;
@@ -151,6 +162,11 @@ public class BossSession
 				it.remove();
 			}
 		}
+	}
+
+	public void onSupply(SupplyUse.Used used, long now)
+	{
+		supplies.computeIfAbsent(now, at -> new ArrayList<>()).add(used);
 	}
 
 	public void onTime(KillLines.KillTime time, int tick)
@@ -287,32 +303,22 @@ public class BossSession
 		return bosses.isEmpty();
 	}
 
-	static boolean[] countedKills(List<Long> killTimes, List<Double> killSeconds)
+	private static long countedMillis(List<Long> killTimes, List<Double> killSeconds, int i)
 	{
-		boolean[] counted = new boolean[killTimes.size()];
-		for (int i = 0; i < counted.length; i++)
+		long gap = i == 0 ? -1 : killTimes.get(i) - killTimes.get(i - 1);
+		if (gap > 0 && gap <= BREAK_MS)
 		{
-			long gap = i == 0 ? -1 : killTimes.get(i) - killTimes.get(i - 1);
-			counted[i] = (gap > 0 && gap <= BREAK_MS) || killSeconds.get(i) != null;
+			return gap;
 		}
-		return counted;
+		return killSeconds.get(i) == null ? 0 : Math.round(killSeconds.get(i) * 1000);
 	}
 
 	static long activeMillis(List<Long> killTimes, List<Double> killSeconds)
 	{
-		boolean[] counted = countedKills(killTimes, killSeconds);
 		long active = 0;
-		for (int i = 0; i < counted.length; i++)
+		for (int i = 0; i < killTimes.size(); i++)
 		{
-			long gap = i == 0 ? -1 : killTimes.get(i) - killTimes.get(i - 1);
-			if (gap > 0 && gap <= BREAK_MS)
-			{
-				active += gap;
-			}
-			else if (counted[i])
-			{
-				active += Math.round(killSeconds.get(i) * 1000);
-			}
+			active += countedMillis(killTimes, killSeconds, i);
 		}
 		return active;
 	}
@@ -366,56 +372,132 @@ public class BossSession
 		}
 	}
 
-	public Snapshot snapshot()
+	private void assignSupplies()
 	{
-		List<Boss> ordered = new ArrayList<>(bosses.values());
-		ordered.sort(Comparator.comparingLong((Boss b) -> b.last().at).reversed());
-		List<BossStats> rows = new ArrayList<>();
-		long totalActive = 0;
-		long totalLoot = 0;
-		long totalCountedLoot = 0;
-		int totalKills = 0;
-		for (Boss boss : ordered)
+		List<Kill> kills = new ArrayList<>();
+		for (Boss boss : bosses.values())
 		{
 			List<Long> times = new ArrayList<>();
 			List<Double> seconds = new ArrayList<>();
-			double sum = 0;
-			int timed = 0;
+			boss.kills.forEach(kill -> times.add(kill.at));
+			boss.kills.forEach(kill -> seconds.add(kill.seconds));
+			boss.active = activeMillis(times, seconds);
+			boss.countedKills = 0;
+			for (int i = 0; i < times.size(); i++)
+			{
+				boss.kills.get(i).millis = countedMillis(times, seconds, i);
+				boss.countedKills += boss.kills.get(i).millis > 0 ? 1 : 0;
+			}
 			for (Kill kill : boss.kills)
 			{
-				times.add(kill.at);
-				seconds.add(kill.seconds);
-				if (kill.seconds != null)
-				{
-					sum += kill.seconds;
-					timed++;
-				}
+				kill.span = kill.millis > 0 ? kill.millis : boss.active / Math.max(1, boss.countedKills);
+				kills.add(kill);
 			}
-			boolean[] counted = countedKills(times, seconds);
-			long active = activeMillis(times, seconds);
-			int countedKills = 0;
-			long loot = 0;
-			long countedLoot = 0;
-			for (int i = 0; i < counted.length; i++)
-			{
-				long l = boss.kills.get(i).loot;
-				loot += l;
-				if (counted[i])
-				{
-					countedKills++;
-					countedLoot += l;
-				}
-			}
-			double kph = killsPerHour(countedKills, active);
-			rows.add(new BossStats(boss.name, boss.kills.size(), boss.kc, timed > 0 ? sum / timed : Double.NaN,
-				boss.best, kph, loot, perHour(countedLoot, active), boss.goal,
-				boss.goal == null ? Double.NaN : hoursToGoal(boss.kc, boss.goal, kph)));
-			totalActive += active;
-			totalLoot += loot;
-			totalCountedLoot += countedLoot;
-			totalKills += boss.kills.size();
 		}
-		return new Snapshot(rows, totalKills, totalLoot, totalActive, perHour(totalCountedLoot, totalActive));
+		kills.sort(Comparator.comparing((Kill kill) -> kill.millis == 0).thenComparingLong(kill -> kill.at));
+		TreeMap<Long, List<SupplyUse.Used>> left = new TreeMap<>(supplies);
+		for (Kill kill : kills)
+		{
+			Map<Long, List<SupplyUse.Used>> inside = left.subMap(kill.at - kill.span, false, kill.at, true);
+			kill.used.clear();
+			inside.values().forEach(kill.used::addAll);
+			inside.clear();
+		}
+	}
+
+	private static long timeCovered(List<Kill> kills)
+	{
+		List<Kill> ordered = new ArrayList<>(kills);
+		ordered.sort(Comparator.comparingLong(kill -> kill.at - kill.millis));
+		long total = 0;
+		long end = Long.MIN_VALUE;
+		for (Kill kill : ordered)
+		{
+			total += Math.max(0, kill.at - Math.max(kill.at - kill.millis, end));
+			end = Math.max(end, kill.at);
+		}
+		return total;
+	}
+
+	private static Money money(List<Kill> kills)
+	{
+		long loot = 0;
+		long countedLoot = 0;
+		long supplies = 0;
+		long countedSupplies = 0;
+		Set<String> unpriced = new LinkedHashSet<>();
+		for (Kill kill : kills)
+		{
+			long used = 0;
+			for (SupplyUse.Used supply : kill.used)
+			{
+				used += supply.getValue();
+				if (supply.getValue() == 0)
+				{
+					unpriced.add(supply.getName());
+				}
+			}
+			loot += kill.loot;
+			supplies += used;
+			if (kill.millis > 0)
+			{
+				countedLoot += kill.loot;
+				countedSupplies += used;
+			}
+		}
+		long active = timeCovered(kills);
+		return new Money(loot, perHour(countedLoot, active), supplies, perHour(countedSupplies, active),
+			new ArrayList<>(unpriced));
+	}
+
+	public Snapshot snapshot()
+	{
+		assignSupplies();
+		List<Boss> ordered = new ArrayList<>(bosses.values());
+		ordered.sort(Comparator.comparingLong((Boss b) -> b.last().at).reversed());
+		List<BossStats> rows = new ArrayList<>();
+		List<Kill> kills = new ArrayList<>();
+		List<Kill> lootSeen = new ArrayList<>();
+		List<String> notInNet = new ArrayList<>();
+		for (Boss boss : ordered)
+		{
+			double average = boss.kills.stream().filter(kill -> kill.seconds != null)
+				.mapToDouble(kill -> kill.seconds).average().orElse(Double.NaN);
+			double kph = killsPerHour(boss.countedKills, boss.active);
+			Money money = money(boss.kills);
+			rows.add(new BossStats(boss.name, boss.kills.size(), boss.kc, average, boss.best, kph, money, boss.goal,
+				boss.goal == null ? Double.NaN : hoursToGoal(boss.kc, boss.goal, kph)));
+			kills.addAll(boss.kills);
+			if (money.getLoot() > 0)
+			{
+				lootSeen.addAll(boss.kills);
+			}
+			else
+			{
+				notInNet.add(boss.name);
+			}
+		}
+		return new Snapshot(rows, kills.size(), timeCovered(kills), money(kills), money(lootSeen), notInNet);
+	}
+
+	@Value
+	public static class Money
+	{
+		long loot;
+		double lootPerHour;
+		long supplies;
+		double suppliesPerHour;
+		List<String> unpriced;
+
+		long getNet()
+		{
+			return loot - supplies;
+		}
+
+		double getNetPerHour()
+		{
+			return lootPerHour - suppliesPerHour;
+		}
 	}
 
 	@Value
@@ -427,8 +509,7 @@ public class BossSession
 		double averageSeconds;
 		Double bestSeconds;
 		double killsPerHour;
-		long loot;
-		double lootPerHour;
+		Money money;
 		Integer goal;
 		double hoursToGoal;
 	}
@@ -438,8 +519,9 @@ public class BossSession
 	{
 		List<BossStats> bosses;
 		int kills;
-		long loot;
 		long activeMillis;
-		double lootPerHour;
+		Money money;
+		Money netMoney;
+		List<String> notInNet;
 	}
 }

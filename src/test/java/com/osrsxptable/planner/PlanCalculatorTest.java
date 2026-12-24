@@ -58,7 +58,6 @@ public class PlanCalculatorTest
 		assertEquals(4.0, PlanCalculator.hours(1_000_000, 250_000), 1e-9);
 		assertEquals(0.0, PlanCalculator.hours(0, 250_000), 1e-9);
 		assertTrue(Double.isNaN(PlanCalculator.hours(10, 0)));
-		// 1000 / 190 = 5.26 -> 6 actions
 		assertEquals(6, PlanCalculator.actions(1000, 190.0));
 		assertEquals(0, PlanCalculator.actions(0, 190.0));
 		assertEquals(-1, PlanCalculator.actions(1000, null));
@@ -68,14 +67,12 @@ public class PlanCalculatorTest
 	public void gpProfitForProcessing()
 	{
 		assertEquals(100.0, PlanCalculator.gpPerAction(COOKING, prices()), 1e-9);
-		// 19,000 XP / 190 = 100 actions x 100 gp profit
 		assertEquals(Long.valueOf(10_000), PlanCalculator.gpToTarget(COOKING, 19_000, prices()));
 	}
 
 	@Test
 	public void gpCostForBuyableSkill()
 	{
-		// 25,200 XP / 252 = 100 bones x 2,000 gp
 		assertEquals(Long.valueOf(-200_000), PlanCalculator.gpToTarget(PRAYER, 25_200, prices()));
 	}
 

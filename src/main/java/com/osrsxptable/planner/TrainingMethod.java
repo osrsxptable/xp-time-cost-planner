@@ -6,9 +6,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/**
- * One way to train a skill, as read from the bundled methods.json.
- */
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
@@ -17,12 +14,10 @@ public class TrainingMethod
 	private String name;
 	private int level;
 	private boolean members;
-	/** XP for one action, or null when the method has no clear single action (most combat). */
 	private Double xpPerAction;
 	private double xpPerHour;
 	private List<ItemAmount> inputs;
 	private List<ItemAmount> outputs;
-	/** The method uses up ammunition, runes or charges that are not listed as inputs. */
 	private boolean costNotListed;
 
 	public List<ItemAmount> getInputs()

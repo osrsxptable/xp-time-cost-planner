@@ -43,7 +43,6 @@ tasks.register('run', JavaExec) {
 	args "--developer-mode", "--debug"
 }
 
-// Renders the side panel with sample stats and fixed prices to preview/panel-*.png
 tasks.register('preview', JavaExec) {
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'com.osrsxptable.planner.PanelPreview'

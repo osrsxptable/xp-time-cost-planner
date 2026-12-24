@@ -176,14 +176,14 @@ public class BossSessionTest
 		s.onNpcLoot("Dusk", 50_000, 13);
 		s.onNpcLoot("Goblin", 5, 14);
 		BossSession.BossStats b = only(s);
-		assertEquals(200_000, b.getLoot());
-		assertEquals(200_000 * 30.0, b.getLootPerHour(), 1e-6);
+		assertEquals(200_000, b.getMoney().getLoot());
+		assertEquals(200_000 * 30.0, b.getMoney().getLootPerHour(), 1e-6);
 
 		BossSession g = new BossSession(null);
 		g.onNpcLoot("Sergeant Strongstack", 50_000, 98);
 		g.onCount(kc("General Graardor", 40), 100, MIN);
 		g.onNpcLoot("General Graardor", 30_000, 101);
-		assertEquals(30_000, only(g).getLoot());
+		assertEquals(30_000, only(g).getMoney().getLoot());
 	}
 
 	@Test
@@ -192,7 +192,7 @@ public class BossSessionTest
 		BossSession s = new BossSession(null);
 		s.onCount(kc("Grotesque Guardians", 9), 21, MIN);
 		s.onNpcLoot("Dusk", 70_000, 40);
-		assertEquals(70_000, only(s).getLoot());
+		assertEquals(70_000, only(s).getMoney().getLoot());
 	}
 
 	@Test
@@ -205,11 +205,11 @@ public class BossSessionTest
 			s.onCount(kc("Barrows chest", 10 + i), i * 500 + 1, (i + 1) * 5 * MIN);
 		}
 		BossSession.BossStats b = only(s);
-		assertEquals(900_000, b.getLoot());
+		assertEquals(900_000, b.getMoney().getLoot());
 		assertEquals(12.0, b.getKillsPerHour(), 1e-9);
-		assertEquals(3_600_000.0, b.getLootPerHour(), 1e-6);
-		assertEquals(3_600_000.0, s.snapshot().getLootPerHour(), 1e-6);
-		assertEquals(b.getLootPerHour(), b.getLoot() / (double) b.getKills() * b.getKillsPerHour(), 1e-6);
+		assertEquals(3_600_000.0, b.getMoney().getLootPerHour(), 1e-6);
+		assertEquals(3_600_000.0, s.snapshot().getMoney().getLootPerHour(), 1e-6);
+		assertEquals(b.getMoney().getLootPerHour(), b.getMoney().getLoot() / (double) b.getKills() * b.getKillsPerHour(), 1e-6);
 	}
 
 	@Test
@@ -280,7 +280,7 @@ public class BossSessionTest
 		s.resetTicks();
 		s.onCount(kc("Vorkath", 7), 3, 10 * MIN);
 		assertTrue(Double.isNaN(only(s).getAverageSeconds()));
-		assertEquals(0, only(s).getLoot());
+		assertEquals(0, only(s).getMoney().getLoot());
 
 		BossSession n = new BossSession(null);
 		n.onTime(time(100), 5_000);
@@ -296,7 +296,7 @@ public class BossSessionTest
 		BossSession s = new BossSession(null);
 		s.onNpcLoot("Dusk", 70_000, 20);
 		s.onCount(kc("Grotesque Guardians", 9), 21, MIN);
-		assertEquals(70_000, only(s).getLoot());
+		assertEquals(70_000, only(s).getMoney().getLoot());
 	}
 
 	@Test
@@ -318,13 +318,128 @@ public class BossSessionTest
 		s.onCount(kc("Tombs of Amascut: Expert Mode", 3), 50, 30 * MIN);
 		s.onChestLoot("Tombs of Amascut", 4_000_000, 120);
 		s.onChestLoot("Tombs of Amascut", 4_000_000, 160);
-		assertEquals(4_000_000, only(s).getLoot());
+		assertEquals(4_000_000, only(s).getMoney().getLoot());
 		s.onChestLoot("Barrows chest", 100_000, 170);
 		s.onCount(kc("Barrows chest", 74), 171, 31 * MIN);
 		BossSession.Snapshot snap = s.snapshot();
 		assertEquals("Barrows chest", snap.getBosses().get(0).getName());
-		assertEquals(100_000, snap.getBosses().get(0).getLoot());
-		assertEquals(4_100_000, snap.getLoot());
+		assertEquals(100_000, snap.getBosses().get(0).getMoney().getLoot());
+		assertEquals(4_100_000, snap.getMoney().getLoot());
 		assertEquals(2, snap.getKills());
+	}
+
+	private static SupplyUse.Used used(String name, long value)
+	{
+		return new SupplyUse.Used(name, value);
+	}
+
+	@Test
+	public void suppliesUseTheSameClockAsLoot()
+	{
+		BossSession s = new BossSession(null);
+		s.onSupply(used("Shark", 1_000), 0);
+		s.onCount(kc("Vorkath", 1), 100, 5 * MIN);
+		for (int i = 1; i <= 2; i++)
+		{
+			s.onSupply(used("Shark", 2_000), (5 + i * 10) * MIN - MIN);
+			s.onCount(kc("Vorkath", 1 + i), 100 + i * 1000, (5 + i * 10) * MIN);
+			s.onNpcLoot("Vorkath", 50_000, 100 + i * 1000);
+		}
+		s.onSupply(used("Shark", 9_000), 40 * MIN);
+		s.onCount(kc("Vorkath", 4), 9_000, 100 * MIN);
+		BossSession.Money m = only(s).getMoney();
+		assertEquals(5_000, m.getSupplies());
+		assertEquals(12_000, m.getSuppliesPerHour(), 1e-6);
+		assertEquals(100_000 - 5_000, m.getNet());
+		assertEquals(300_000 - 12_000, m.getNetPerHour(), 1e-6);
+		assertEquals(m, s.snapshot().getMoney());
+	}
+
+	@Test
+	public void timedFirstKillCountsOnlySuppliesUsedInTheFight()
+	{
+		BossSession s = new BossSession(null);
+		s.onSupply(used("Shark", 7_000), 0);
+		s.onSupply(used("Shark", 1_000), 19 * MIN);
+		s.onCount(kc("Vorkath", 1), 100, 20 * MIN);
+		s.onTime(time(120), 100);
+		assertEquals(1_000, only(s).getMoney().getSupplies());
+		assertEquals(30_000, only(s).getMoney().getSuppliesPerHour(), 1e-6);
+	}
+
+	@Test
+	public void suppliesWithoutPriceAreNamed()
+	{
+		BossSession s = new BossSession(null);
+		s.onSupply(used("Paddlefish", 0), MIN);
+		s.onSupply(used("Paddlefish", 0), MIN);
+		s.onSupply(used("Shark", 800), MIN);
+		s.onCount(kc("Corrupted Hunllef", 1), 100, 2 * MIN);
+		s.onTime(time(90), 100);
+		assertEquals(Arrays.asList("Paddlefish"), only(s).getMoney().getUnpriced());
+		assertEquals(Arrays.asList("Paddlefish"), s.snapshot().getMoney().getUnpriced());
+		assertEquals(800, only(s).getMoney().getSupplies());
+	}
+
+	@Test
+	public void royalTitansLootCounts()
+	{
+		BossSession s = new BossSession(null);
+		s.onCount(kc("Royal Titans", 1), 100, MIN);
+		s.onNpcLoot("Branda the Fire Queen", 60_000, 110);
+		s.onNpcLoot("Eldric the Ice King", 5_000, 110);
+		assertEquals(65_000, only(s).getMoney().getLoot());
+	}
+
+	@Test
+	public void bossesKilledTogetherShareTheirTime()
+	{
+		BossSession s = new BossSession(null);
+		String[] kings = {"Dagannoth Rex", "Dagannoth Prime", "Dagannoth Supreme"};
+		for (int round = 0; round < 21; round++)
+		{
+			s.onSupply(new SupplyUse.Used("Shark", 10_000), round * 90_000L - 30_000);
+			for (int i = 0; i < kings.length; i++)
+			{
+				int tick = round * 150 + i * 8;
+				s.onCount(kc(kings[i], round + 1), tick, round * 90_000L + i * 5_000L);
+				s.onNpcLoot(kings[i], 20_000, tick);
+			}
+		}
+		BossSession.Snapshot snap = s.snapshot();
+		assertEquals(1_810_000, snap.getActiveMillis());
+		assertEquals(1_000_000 * 3600.0 / 1810, snap.getMoney().getNetPerHour(), 1);
+	}
+
+	@Test
+	public void suppliesGoToTheKillInWhoseTimeTheyWereUsed()
+	{
+		BossSession s = new BossSession(null);
+		s.onCount(kc("Vorkath", 1), 100, 10 * MIN);
+		s.onSupply(used("Shark", 50_000), 15 * MIN);
+		s.onCount(kc("Zulrah", 1), 1_200, 21 * MIN);
+		s.onTime(time(120), 1_200);
+		s.onCount(kc("Vorkath", 2), 1_600, 25 * MIN);
+		BossSession.Snapshot snap = s.snapshot();
+		assertEquals(50_000, snap.getMoney().getSupplies());
+		assertEquals("Vorkath", snap.getBosses().get(0).getName());
+		assertEquals(50_000, snap.getBosses().get(0).getMoney().getSupplies());
+	}
+
+	@Test
+	public void firstKillWithoutTimeTakesNoEarlierSupplies()
+	{
+		BossSession s = new BossSession(null);
+		s.onSupply(used("Shark", 100_000), 0);
+		for (int i = 0; i < 4; i++)
+		{
+			s.onSupply(used("Shark", 5_000), (18 + i * 5) * MIN);
+			s.onCount(kc("Barrows chest", i + 1), 1_000 + i * 500, (20 + i * 5) * MIN);
+			if (i == 0)
+			{
+				assertTrue(only(s).getMoney().getSupplies() < 100_000);
+			}
+		}
+		assertEquals(20_000, only(s).getMoney().getSupplies());
 	}
 }

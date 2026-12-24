@@ -7,10 +7,6 @@ import java.util.List;
 import java.util.function.IntToLongFunction;
 import net.runelite.api.Experience;
 
-/**
- * Pure maths behind the panel: XP left, hours, actions and GP to a target.
- * GP is signed: positive is profit, negative is cost.
- */
 public final class PlanCalculator
 {
 	public static final int MAX_XP = Experience.MAX_SKILL_XP;
@@ -19,7 +15,6 @@ public final class PlanCalculator
 	{
 	}
 
-	/** XP needed for a target level (1-126), or 200M when maxXp is set. */
 	public static int targetXp(int targetLevel, boolean maxXp)
 	{
 		if (maxXp)
@@ -44,7 +39,6 @@ public final class PlanCalculator
 		return xpPerHour > 0 ? xpLeft / xpPerHour : Double.NaN;
 	}
 
-	/** Actions needed, rounded up, or -1 when the method has no per-action XP. */
 	public static long actions(long xpLeft, Double xpPerAction)
 	{
 		if (xpPerAction == null || xpPerAction <= 0)
@@ -54,7 +48,6 @@ public final class PlanCalculator
 		return xpLeft <= 0 ? 0 : (long) Math.ceil(xpLeft / xpPerAction);
 	}
 
-	/** Value of outputs minus inputs for one action, in GP. */
 	public static double gpPerAction(TrainingMethod method, IntToLongFunction price)
 	{
 		double gp = 0;
@@ -69,7 +62,6 @@ public final class PlanCalculator
 		return gp;
 	}
 
-	/** GP for one XP: 0 for a method without items, or null when a price or cost is missing. */
 	public static Double gpPerXp(TrainingMethod method, IntToLongFunction price)
 	{
 		if (method.isCostNotListed())
@@ -93,7 +85,6 @@ public final class PlanCalculator
 			&& method.getOutputs().stream().allMatch(i -> price.applyAsLong(i.getId()) > 0);
 	}
 
-	/** GP profit (positive) or cost (negative) to the target, or null without items or when a price or cost is missing. */
 	public static Long gpToTarget(TrainingMethod method, long xpLeft, IntToLongFunction price)
 	{
 		long actions = actions(xpLeft, method.getXpPerAction());
@@ -104,7 +95,6 @@ public final class PlanCalculator
 		return Math.round(actions * gpPerAction(method, price));
 	}
 
-	/** The plan for one skill with the chosen method, counted from the level the method needs. */
 	public static SkillPlan plan(int currentXp, int targetXp, TrainingMethod method, IntToLongFunction price)
 	{
 		return plan(currentXp, targetXp, method, price, Double.NaN);
@@ -130,7 +120,6 @@ public final class PlanCalculator
 		return plan.withHours(hours(counted, ownXpPerHour));
 	}
 
-	/** The plan for one skill, changing method along the way. */
 	public static SkillPlan path(int currentXp, int targetXp, Collection<TrainingMethod> methods,
 		TrainingPath.Choice choice, IntToLongFunction price)
 	{
@@ -169,7 +158,6 @@ public final class PlanCalculator
 		return new SkillPlan(xpLeft(currentXp, targetXp), hours, actions, gp, notCounted, gpMissing, steps, skipped);
 	}
 
-	/** Totals across skills; levels without a method and GP that is not known are left out. */
 	public static Summary summarize(Collection<SkillPlan> plans)
 	{
 		double hours = 0;

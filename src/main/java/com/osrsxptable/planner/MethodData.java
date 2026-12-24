@@ -15,9 +15,6 @@ import java.util.Map;
 import java.util.Set;
 import net.runelite.api.Skill;
 
-/**
- * Loads the bundled training methods (methods.json) keyed by skill.
- */
 public final class MethodData
 {
 	private static final Type TYPE = new TypeToken<Map<Skill, List<TrainingMethod>>>()
@@ -44,7 +41,6 @@ public final class MethodData
 		}
 	}
 
-	/** Every item id used by any method, so prices can be read in one pass. */
 	public static Set<Integer> itemIds(Map<Skill, List<TrainingMethod>> methods)
 	{
 		Set<Integer> ids = new HashSet<>();

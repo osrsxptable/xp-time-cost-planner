@@ -2,10 +2,12 @@ package com.osrsxptable.planner;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.GridLayout;
+import java.awt.GridBagLayout;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -21,12 +23,11 @@ import net.runelite.client.util.QuantityFormatter;
 public class BossPanel extends JPanel
 {
 	private static final Color HIGHLIGHT = new Color(0xFF, 0xB8, 0x3F);
-	private static final Color GREEN = new Color(0x4C, 0xC1, 0x52);
 
 	private final BiConsumer<String, Integer> onGoal;
 	private final JLabel sessionTime = new JLabel();
 	private final JLabel kills = new JLabel();
-	private final JLabel loot = new JLabel();
+	private final MoneyLines money = new MoneyLines(": ");
 	private final JLabel empty = new JLabel();
 	private final JPanel list = new JPanel();
 	private final Map<String, Row> rows = new HashMap<>();
@@ -37,12 +38,12 @@ public class BossPanel extends JPanel
 		setLayout(new BorderLayout(0, 6));
 		setOpaque(false);
 
-		JPanel top = new JPanel(new GridLayout(0, 1, 0, 2));
+		JPanel top = new JPanel(new GridBagLayout());
 		top.setBorder(new EmptyBorder(6, 8, 6, 8));
 		top.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		top.add(sessionTime);
-		top.add(kills);
-		top.add(loot);
+		PlannerPanel.addRow(top, sessionTime);
+		PlannerPanel.addRow(top, kills);
+		money.addTo(top);
 		add(top, BorderLayout.NORTH);
 
 		list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
@@ -61,8 +62,7 @@ public class BossPanel extends JPanel
 		{
 			sessionTime.setText("Time at bosses: -");
 			kills.setText("Kills: 0");
-			loot.setText("Loot: -");
-			loot.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+			money.show(null, null, Collections.emptyList(), "Loot: -");
 			list.add(empty);
 			revalidate();
 			repaint();
@@ -70,8 +70,7 @@ public class BossPanel extends JPanel
 		}
 		sessionTime.setText("Time at bosses: " + formatSpan(s.getActiveMillis()));
 		kills.setText("Kills: " + QuantityFormatter.formatNumber(s.getKills()));
-		loot.setText("Loot: " + formatGp(s.getLoot()) + perHourSuffix(s.getLootPerHour()));
-		loot.setForeground(s.getLoot() > 0 ? GREEN : ColorScheme.LIGHT_GRAY_COLOR);
+		money.show(s.getMoney(), s.getNetMoney(), s.getNotInNet(), "Loot: 0 gp");
 		for (BossSession.BossStats b : s.getBosses())
 		{
 			Row row = rows.computeIfAbsent(b.getName(), Row::new);
@@ -134,13 +133,78 @@ public class BossPanel extends JPanel
 		return (perHour < 10 ? String.format(Locale.ROOT, "%.1f", perHour) : String.valueOf(Math.round(perHour))) + "/h";
 	}
 
+	private static final class MoneyLines
+	{
+		private final String separator;
+		private final JLabel loot = new JLabel();
+		private final JLabel supplies = new JLabel();
+		private final JLabel net = new JLabel();
+		private final JLabel notInNet = new JLabel();
+		private final JLabel unpriced = new JLabel();
+
+		MoneyLines(String separator)
+		{
+			this.separator = separator;
+			supplies.setForeground(PlannerPanel.COST);
+			unpriced.setForeground(PlannerPanel.WARNING);
+			notInNet.setForeground(PlannerPanel.WARNING);
+		}
+
+		void addTo(JPanel panel)
+		{
+			PlannerPanel.addRow(panel, loot);
+			PlannerPanel.addRow(panel, supplies);
+			PlannerPanel.addRow(panel, net);
+			PlannerPanel.addRow(panel, notInNet);
+			PlannerPanel.addRow(panel, unpriced);
+		}
+
+		void setSmall()
+		{
+			loot.setFont(FontManager.getRunescapeSmallFont());
+			supplies.setFont(FontManager.getRunescapeSmallFont());
+			net.setFont(FontManager.getRunescapeSmallFont());
+			unpriced.setFont(FontManager.getRunescapeSmallFont());
+		}
+
+		void show(BossSession.Money m, BossSession.Money lootSeen, List<String> noLootSeen, String noLoot)
+		{
+			boolean looted = m != null && m.getLoot() > 0;
+			boolean used = m != null && m.getSupplies() > 0;
+			boolean netKnown = used && lootSeen.getLoot() > 0;
+			loot.setText(looted ? line("Loot", m.getLoot(), m.getLootPerHour()) : noLoot);
+			loot.setForeground(looted ? PlannerPanel.PROFIT : ColorScheme.LIGHT_GRAY_COLOR);
+			supplies.setVisible(used);
+			net.setVisible(netKnown);
+			if (used)
+			{
+				supplies.setText(line("Supplies", m.getSupplies(), m.getSuppliesPerHour()));
+			}
+			if (netKnown)
+			{
+				net.setText(line("Net", lootSeen.getNet(),
+					noLootSeen.isEmpty() ? lootSeen.getNetPerHour() : Double.NaN));
+				net.setForeground(lootSeen.getNet() < 0 ? PlannerPanel.COST : PlannerPanel.PROFIT);
+			}
+			PlannerPanel.setText(notInNet, !netKnown || noLootSeen.isEmpty() ? ""
+				: "Not in net, no loot seen: " + String.join(", ", noLootSeen), PlannerPanel.TEXT_WIDTH);
+			PlannerPanel.setText(unpriced, m == null || m.getUnpriced().isEmpty() ? ""
+				: "Not counted, no price: " + String.join(", ", m.getUnpriced()), PlannerPanel.TEXT_WIDTH);
+		}
+
+		private String line(String name, long gp, double perHour)
+		{
+			return name + separator + formatGp(gp) + perHourSuffix(perHour);
+		}
+	}
+
 	private final class Row extends JPanel
 	{
 		private final String boss;
 		private final JLabel name = new JLabel();
 		private final JLabel count = new JLabel();
 		private final JLabel times = new JLabel();
-		private final JLabel lootLine = new JLabel();
+		private final MoneyLines money = new MoneyLines(" ");
 		private final JLabel kcLabel = new JLabel();
 		private final JTextField goalField = new JTextField(5);
 		private final JLabel goalHours = new JLabel();
@@ -164,13 +228,13 @@ public class BossPanel extends JPanel
 			header.add(count, BorderLayout.EAST);
 			add(header, BorderLayout.NORTH);
 
-			JPanel details = new JPanel(new GridLayout(0, 1, 0, 2));
+			JPanel details = new JPanel(new GridBagLayout());
 			details.setBackground(ColorScheme.DARK_GRAY_COLOR);
 			details.setBorder(new EmptyBorder(4, 6, 6, 6));
 			times.setFont(FontManager.getRunescapeSmallFont());
-			lootLine.setFont(FontManager.getRunescapeSmallFont());
-			details.add(times);
-			details.add(lootLine);
+			money.setSmall();
+			PlannerPanel.addRow(details, times);
+			money.addTo(details);
 
 			JPanel goalRow = new JPanel(new BorderLayout(4, 0));
 			goalRow.setOpaque(false);
@@ -189,7 +253,7 @@ public class BossPanel extends JPanel
 			goalRow.add(kcLabel, BorderLayout.WEST);
 			goalRow.add(goalField, BorderLayout.CENTER);
 			goalRow.add(goalHours, BorderLayout.EAST);
-			details.add(goalRow);
+			PlannerPanel.addRow(details, goalRow);
 			add(details, BorderLayout.CENTER);
 		}
 
@@ -216,9 +280,7 @@ public class BossPanel extends JPanel
 			times.setText("<html>Avg " + formatTime(Double.isNaN(b.getAverageSeconds()) ? Double.NaN : Math.round(b.getAverageSeconds())) + " · best <font color='#ffb83f'>"
 				+ best + "</font> · " + formatRate(b.getKillsPerHour()) + "</html>");
 			times.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-			lootLine.setText(b.getLoot() > 0 ? "Loot " + formatGp(b.getLoot()) + perHourSuffix(b.getLootPerHour())
-				: "Loot: none counted yet");
-			lootLine.setForeground(b.getLoot() > 0 ? GREEN : ColorScheme.LIGHT_GRAY_COLOR);
+			money.show(b.getMoney(), b.getMoney(), Collections.emptyList(), "Loot: none counted yet");
 			kcLabel.setText("KC " + QuantityFormatter.formatNumber(b.getKc()) + "  goal");
 			kcLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 			if (!goalField.hasFocus())

@@ -47,4 +47,36 @@ public class SessionRateTest
 		r.onXp(Skill.MINING, 3_100, 61 * MIN);
 		assertEquals(60_000, r.xpPerHour(Skill.MINING), 1e-6);
 	}
+
+	@Test
+	public void slayerPaceLeavesOutBreaks()
+	{
+		SlayerPace p = new SlayerPace();
+		p.onTask(42, 0, 100, 0);
+		p.onTask(42, 0, 99, MIN);
+		assertEquals(99, p.getLeft());
+		assertTrue(Double.isNaN(p.hoursLeft()));
+		p.onTask(42, 0, 95, 3 * MIN);
+		p.onTask(42, 0, 94, 60 * MIN);
+		p.onTask(42, 0, 90, 62 * MIN);
+		assertEquals(90, p.getLeft());
+		assertEquals(0.75, p.hoursLeft(), 1e-9);
+	}
+
+	@Test
+	public void newSlayerTaskResetsThePace()
+	{
+		int[][] next = {{43, 0, 80}, {42, 5, 80}, {42, 0, 150}, {42, 0, 0}, {0, 0, 0}};
+		for (int[] task : next)
+		{
+			SlayerPace p = new SlayerPace();
+			p.onTask(42, 0, 100, 0);
+			p.onTask(42, 0, 99, MIN);
+			p.onTask(42, 0, 90, 3 * MIN);
+			assertEquals(90 * 2 / 9.0 / 60, p.hoursLeft(), 1e-9);
+			p.onTask(task[0], task[1], task[2], 4 * MIN);
+			assertTrue(Double.isNaN(p.hoursLeft()));
+			assertEquals(task[2], p.getLeft());
+		}
+	}
 }
