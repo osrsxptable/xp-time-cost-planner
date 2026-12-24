@@ -111,19 +111,23 @@ public final class ItemFlow
 			change.remove(ItemID.COINS);
 		}
 		change.forEach((item, amount) -> (amount > 0 ? takes : drops).inInventory(item, Math.abs(amount), tick));
-		long taken = takes.onTick(tick).getOrDefault(ItemID.COINS, 0L);
+		Map<Integer, Long> took = takes.onTick(tick);
+		Map<Integer, Long> dropped = drops.onTick(tick);
+		long taken = took.getOrDefault(ItemID.COINS, 0L);
 		if (tick - droppedTick > OWN_COINS_TICKS)
 		{
 			droppedCoins = 0;
 		}
 		long own = Math.min(taken, droppedCoins);
-		long dropped = drops.onTick(tick).getOrDefault(ItemID.COINS, 0L);
-		droppedCoins += dropped - own;
-		droppedTick = dropped > 0 ? tick : droppedTick;
+		droppedCoins += dropped.getOrDefault(ItemID.COINS, 0L) - own;
+		droppedTick = dropped.containsKey(ItemID.COINS) ? tick : droppedTick;
 		if (taken > own)
 		{
 			moves.add(new Move(ActivityEvent.Kind.PICKUP, ItemID.COINS, taken - own, taken - own));
 		}
+		took.remove(ItemID.COINS);
+		took.forEach((item, amount) -> moves.add(new Move(ActivityEvent.Kind.TAKE, item, amount, 0)));
+		dropped.forEach((item, amount) -> moves.add(new Move(ActivityEvent.Kind.DROP, item, amount, 0)));
 		return moves;
 	}
 

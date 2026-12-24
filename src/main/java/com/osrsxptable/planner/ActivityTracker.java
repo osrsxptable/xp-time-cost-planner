@@ -2,11 +2,16 @@ package com.osrsxptable.planner;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import javax.inject.Inject;
+import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.GrandExchangeOffer;
@@ -14,6 +19,7 @@ import net.runelite.api.GrandExchangeOfferState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.NPCComposition;
+import net.runelite.api.Player;
 import net.runelite.api.Skill;
 import net.runelite.api.TileItem;
 import net.runelite.api.WorldType;
@@ -46,26 +52,36 @@ public class ActivityTracker
 	private static final String KEY = "activity";
 	private static final int SETTLE_TICKS = 3;
 	private static final int SAVE_TICKS = 100;
+	private static final int SEND_SECONDS = 10;
 
 	private final Client client;
 	private final ClientThread clientThread;
 	private final ItemManager itemManager;
 	private final ConfigManager configManager;
+	private final ScheduledExecutorService executor;
+	private final DiscordPosts posts;
+	private final DiscordRules rules = new DiscordRules();
 	private final SavedActivity saved;
 	private final ItemFlow flow = new ItemFlow();
 	private final DeathWatch deaths = new DeathWatch();
+	private final Map<Skill, Integer> levels = new EnumMap<>(Skill.class);
 	private final List<GeOffers.Offer> offers = new ArrayList<>();
 	private Consumer<ActivityLog.View> onChange;
 	private int settle = SETTLE_TICKS;
 	private boolean changed;
+	private ScheduledFuture<?> sending;
+	private String character;
 
 	@Inject
-	ActivityTracker(Client client, ClientThread clientThread, ItemManager itemManager, ConfigManager configManager)
+	ActivityTracker(Client client, ClientThread clientThread, ItemManager itemManager, ConfigManager configManager,
+		ScheduledExecutorService executor, XpPlannerConfig config, DiscordSender sender)
 	{
 		this.client = client;
 		this.clientThread = clientThread;
 		this.itemManager = itemManager;
 		this.configManager = configManager;
+		this.executor = executor;
+		posts = new DiscordPosts(config, sender, this::tellRefused);
 		saved = new SavedActivity(new SavedActivity.Settings()
 		{
 			@Override
@@ -85,6 +101,8 @@ public class ActivityTracker
 	void start(Consumer<ActivityLog.View> onChange)
 	{
 		this.onChange = onChange;
+		sending = executor.scheduleWithFixedDelay(() -> posts.send(System.currentTimeMillis()), SEND_SECONDS, SEND_SECONDS,
+			TimeUnit.SECONDS);
 		clientThread.invokeLater(() ->
 		{
 			flow.reset();
@@ -100,6 +118,9 @@ public class ActivityTracker
 
 	void stop()
 	{
+		sending.cancel(false);
+		posts.clear();
+		rules.endSession(0);
 		saved.save();
 	}
 
@@ -119,6 +140,8 @@ public class ActivityTracker
 	@Subscribe
 	public void onClientShutdown(ClientShutdown event)
 	{
+		endSession();
+		event.waitFor(posts.send(System.currentTimeMillis()));
 		stop();
 	}
 
@@ -129,7 +152,9 @@ public class ActivityTracker
 		if (state == GameState.LOGIN_SCREEN)
 		{
 			saved.save();
+			endSession();
 			offers.clear();
+			levels.clear();
 			settle = SETTLE_TICKS;
 			if (saved.getLog() != null)
 			{
@@ -154,12 +179,17 @@ public class ActivityTracker
 		int tick = client.getTickCount();
 		if (!saved.isOpen(account))
 		{
+			endSession();
 			saved.open(account);
 			flow.reset();
 			deaths.reset();
+			levels.clear();
 			settle = SETTLE_TICKS;
 			changed = true;
 		}
+		rules.onTick(isPvp());
+		Player player = client.getLocalPlayer();
+		character = player == null ? null : player.getName();
 		readOffers();
 		readItems(tick);
 		readDeath(tick);
@@ -169,6 +199,8 @@ public class ActivityTracker
 		}
 		else
 		{
+			readLevels();
+			rules.onXp(client.getOverallExperience(), System.currentTimeMillis());
 			changed |= saved.getLog().played(System.currentTimeMillis());
 		}
 		if (tick % SAVE_TICKS == 0)
@@ -200,7 +232,8 @@ public class ActivityTracker
 	{
 		for (ItemFlow.Move move : flow.onTick(carried(InventoryID.INV), tick))
 		{
-			record(move.getKind(), move.getItem(), move.getAmount(), move.getCoins(), 0, "", 0);
+			record(move.getKind(), move.getItem(), move.getAmount(), move.getCoins(),
+				move.getCoins() == 0 ? price(move.getItem()) * move.getAmount() : 0, "", 0);
 		}
 	}
 
@@ -220,11 +253,67 @@ public class ActivityTracker
 		}
 	}
 
+	private void readLevels()
+	{
+		for (Skill skill : PlannerPanel.trainableSkills())
+		{
+			int level = client.getRealSkillLevel(skill);
+			Integer before = levels.get(skill);
+			if (before == null || level > before)
+			{
+				levels.put(skill, level);
+			}
+			if (before != null && level > before)
+			{
+				record(ActivityEvent.Kind.LEVEL, 0, level, 0, 0, skill.getName(), 0);
+			}
+		}
+	}
+
+	private void endSession()
+	{
+		ActivityEvent played = rules.endSession(System.currentTimeMillis());
+		if (played != null)
+		{
+			posts.add(played, character);
+		}
+	}
+
 	private void record(ActivityEvent.Kind kind, int item, long amount, long coins, long worth, String name, long best)
 	{
-		saved.getLog().add(ActivityEvent.of(System.currentTimeMillis(), kind, item, amount, coins, worth, name,
-			itemName(item), best));
-		changed = true;
+		ActivityEvent event = ActivityEvent.of(System.currentTimeMillis(), kind, item, amount, coins, worth, name,
+			itemName(item), best);
+		if (kind.group.listed)
+		{
+			saved.getLog().add(event);
+			changed = true;
+		}
+		if (rules.allows(isPvp()))
+		{
+			posts.add(event, character);
+		}
+	}
+
+	private boolean isPvp()
+	{
+		return DiscordRules.isPvp(client.getVarbitValue(VarbitID.INSIDE_WILDERNESS) == 1, client.getWorldType());
+	}
+
+	private boolean isDangerous()
+	{
+		return client.getVarbitValue(VarbitID.INSIDE_WILDERNESS) == 1 || WorldType.isPvpWorld(client.getWorldType());
+	}
+
+	private void tellRefused()
+	{
+		clientThread.invokeLater(() ->
+		{
+			if (client.getGameState() == GameState.LOGGED_IN)
+			{
+				client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "XP Time & Cost Planner: Discord does not accept your"
+					+ " webhook address. Nothing more is sent until you change it.", null);
+			}
+		});
 	}
 
 	private void recordLoot(String source, Collection<ItemStack> items, int count)
@@ -233,6 +322,7 @@ public class ActivityTracker
 		{
 			return;
 		}
+		rules.onLoot(source);
 		Best best = new Best();
 		for (ItemStack item : items)
 		{
@@ -328,9 +418,7 @@ public class ActivityTracker
 	{
 		if (event.getActor() == client.getLocalPlayer() && !client.getWorldType().contains(WorldType.LAST_MAN_STANDING))
 		{
-			boolean dangerous = client.getVarbitValue(VarbitID.INSIDE_WILDERNESS) == 1
-				|| WorldType.isPvpWorld(client.getWorldType());
-			deaths.died(carried(InventoryID.INV, InventoryID.WORN), dangerous,
+			deaths.died(carried(InventoryID.INV, InventoryID.WORN), isDangerous(),
 				client.getVarbitValue(VarbitID.GRAVESTONE_DURATION), client.getTickCount());
 		}
 	}

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.inject.Inject;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
@@ -50,8 +51,8 @@ import net.runelite.client.ui.NavigationButton;
 @Slf4j
 @PluginDescriptor(
 	name = "XP Time & Cost Planner",
-	description = "Hours and GP cost or profit to 99 or 200M per skill, and hours to your boss kill-count goals",
-	tags = {"xp", "99", "max", "planner", "skilling", "cost", "hours"}
+	description = "Plans the hours and GP to 99, 200M and boss goals, and tracks your supplies, loot and GP in and out",
+	tags = {"xp", "99", "max", "planner", "skilling", "calculator", "cost", "hours", "boss", "slayer", "loot", "profit", "gp"}
 )
 public class XpPlannerPlugin extends Plugin implements BossSession.BestStore
 {
@@ -452,8 +453,21 @@ public class XpPlannerPlugin extends Plugin implements BossSession.BestStore
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (!XpPlannerConfig.GROUP.equals(event.getGroup()) || panel == null
-			|| !("defaultTarget".equals(event.getKey()) || "showMembersMethods".equals(event.getKey())))
+		if (!XpPlannerConfig.GROUP.equals(event.getGroup()) || panel == null)
+		{
+			return;
+		}
+		if ("discordWebhook".equals(event.getKey()))
+		{
+			String address = event.getNewValue();
+			if (address != null && !address.trim().isEmpty() && !DiscordPosts.isAddress(address))
+			{
+				SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(panel, DiscordPosts.WRONG_ADDRESS,
+					"XP Time & Cost Planner", JOptionPane.WARNING_MESSAGE));
+			}
+			return;
+		}
+		if (!("defaultTarget".equals(event.getKey()) || "showMembersMethods".equals(event.getKey())))
 		{
 			return;
 		}
@@ -465,7 +479,7 @@ public class XpPlannerPlugin extends Plugin implements BossSession.BestStore
 
 	private void pushStats()
 	{
-		if (panel == null)
+		if (panel == null || client.getGameState().getState() < GameState.LOGIN_SCREEN.getState())
 		{
 			return;
 		}

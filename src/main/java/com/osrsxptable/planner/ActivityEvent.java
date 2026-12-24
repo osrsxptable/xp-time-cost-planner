@@ -10,18 +10,23 @@ public class ActivityEvent
 
 	enum Group
 	{
-		TRADE("Grand Exchange"),
-		LOOT("Loot"),
-		ALCH("Alchemy"),
-		SHOP("Shops"),
-		COINS("Coins picked up"),
-		DEATH("Deaths");
+		TRADE("Grand Exchange", true),
+		LOOT("Loot", true),
+		ALCH("Alchemy", true),
+		SHOP("Shops", true),
+		COINS("Coins picked up", true),
+		DEATH("Deaths", true),
+		GROUND("Dropped and picked up", false),
+		LEVEL("Level-ups", false),
+		SESSION("Play sessions", false);
 
+		final boolean listed;
 		private final String label;
 
-		Group(String label)
+		Group(String label, boolean listed)
 		{
 			this.label = label;
+			this.listed = listed;
 		}
 
 		@Override
@@ -42,7 +47,11 @@ public class ActivityEvent
 		SHOP_SELL('q', "Sold to shop", Group.SHOP, true),
 		PICKUP('u', "Picked up", Group.COINS, true),
 		DEATH('x', "Lost on death", Group.DEATH, false),
-		LEFT('g', "Left on death", Group.DEATH, false);
+		LEFT('g', "Left on death", Group.DEATH, false),
+		DROP('d', "Dropped", Group.GROUND, true),
+		TAKE('k', "Picked up", Group.GROUND, true),
+		LEVEL('v', "Level up", Group.LEVEL, false),
+		SESSION('t', "Play session", Group.SESSION, false);
 
 		final char code;
 		final String label;

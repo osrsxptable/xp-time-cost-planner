@@ -66,7 +66,10 @@ public class ActivityPanel extends JPanel
 		filter.addItem(ALL);
 		for (ActivityEvent.Group group : ActivityEvent.Group.values())
 		{
-			filter.addItem(group);
+			if (group.listed)
+			{
+				filter.addItem(group);
+			}
 		}
 		filter.addActionListener(e -> showEvents());
 		JButton clear = new JButton("Clear");
