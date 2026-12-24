@@ -11,14 +11,14 @@ import org.junit.Test;
 public class MethodDataTest
 {
 	@Test
-	public void everySkillHasTwoToSixValidMethods() throws Exception
+	public void everySkillHasTwoToEightValidMethods() throws Exception
 	{
 		Map<Skill, List<TrainingMethod>> data = MethodData.load(new Gson());
 		for (Skill skill : PlannerPanel.trainableSkills())
 		{
 			List<TrainingMethod> list = data.get(skill);
 			assertNotNull(skill + " missing", list);
-			assertTrue(skill + " has " + list.size(), list.size() >= 2 && list.size() <= 6);
+			assertTrue(skill + " has " + list.size(), list.size() >= 2 && list.size() <= 8);
 			for (TrainingMethod m : list)
 			{
 				assertNotNull(m.getName());

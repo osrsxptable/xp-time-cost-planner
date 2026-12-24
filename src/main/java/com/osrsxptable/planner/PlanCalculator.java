@@ -1,6 +1,9 @@
 package com.osrsxptable.planner;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import java.util.function.IntToLongFunction;
 import net.runelite.api.Experience;
 
@@ -66,18 +69,38 @@ public final class PlanCalculator
 		return gp;
 	}
 
-	/** GP profit (positive) or cost (negative) to the target, or null when the method has no priced items. */
+	/** GP for one XP: 0 for a method without items, or null when a price is missing. */
+	public static Double gpPerXp(TrainingMethod method, IntToLongFunction price)
+	{
+		if (!method.hasItems())
+		{
+			return 0.0;
+		}
+		if (method.getXpPerAction() == null || method.getXpPerAction() <= 0 || !hasPrices(method, price))
+		{
+			return null;
+		}
+		return gpPerAction(method, price) / method.getXpPerAction();
+	}
+
+	private static boolean hasPrices(TrainingMethod method, IntToLongFunction price)
+	{
+		return method.getInputs().stream().allMatch(i -> price.applyAsLong(i.getId()) > 0)
+			&& method.getOutputs().stream().allMatch(i -> price.applyAsLong(i.getId()) > 0);
+	}
+
+	/** GP profit (positive) or cost (negative) to the target, or null without items or when a price is missing. */
 	public static Long gpToTarget(TrainingMethod method, long xpLeft, IntToLongFunction price)
 	{
 		long actions = actions(xpLeft, method.getXpPerAction());
-		if (!method.hasItems() || actions < 0)
+		if (!method.hasItems() || actions < 0 || !hasPrices(method, price))
 		{
 			return null;
 		}
 		return Math.round(actions * gpPerAction(method, price));
 	}
 
-	/** The plan for one skill with the chosen method. */
+	/** The plan for one skill with the chosen method, counted from the level the method needs. */
 	public static SkillPlan plan(int currentXp, int targetXp, TrainingMethod method, IntToLongFunction price)
 	{
 		return plan(currentXp, targetXp, method, price, Double.NaN);
@@ -86,23 +109,70 @@ public final class PlanCalculator
 	public static SkillPlan plan(int currentXp, int targetXp, TrainingMethod method, IntToLongFunction price,
 		double ownXpPerHour)
 	{
-		int left = xpLeft(currentXp, targetXp);
 		boolean own = ownXpPerHour > 0;
 		if (method == null)
 		{
-			return new SkillPlan(left, own ? hours(left, ownXpPerHour) : Double.NaN, -1, null);
+			int left = xpLeft(currentXp, targetXp);
+			return new SkillPlan(left, own ? hours(left, ownXpPerHour) : left == 0 ? 0 : Double.NaN, -1, null,
+				left > 0 && !own, false, Collections.emptyList(), Collections.emptyList());
 		}
-		return new SkillPlan(left, hours(left, own ? ownXpPerHour : method.getXpPerHour()),
-			actions(left, method.getXpPerAction()), gpToTarget(method, left, price));
+		SkillPlan plan = path(currentXp, targetXp, Collections.singletonList(method), TrainingPath.Choice.FASTEST,
+			price);
+		if (!own || Double.isNaN(plan.getHours()))
+		{
+			return plan;
+		}
+		int counted = xpLeft(Math.max(currentXp, Experience.getXpForLevel(method.getLevel())), targetXp);
+		return plan.withHours(hours(counted, ownXpPerHour));
 	}
 
-	/** Totals across skills; skills without a method or price are left out of that total. */
+	/** The plan for one skill, changing method along the way. */
+	public static SkillPlan path(int currentXp, int targetXp, Collection<TrainingMethod> methods,
+		TrainingPath.Choice choice, IntToLongFunction price)
+	{
+		List<TrainingPath.Step> steps = TrainingPath.steps(currentXp, targetXp, methods, choice, price);
+		double hours = steps.isEmpty() ? 0 : Double.NaN;
+		long actions = steps.isEmpty() ? 0 : -1;
+		Long gp = null;
+		boolean notCounted = false;
+		boolean priceMissing = false;
+		List<TrainingMethod> used = new ArrayList<>();
+		for (TrainingPath.Step s : steps)
+		{
+			if (s.getMethod() == null)
+			{
+				notCounted = true;
+				continue;
+			}
+			hours = (used.isEmpty() ? 0 : hours) + s.getHours();
+			actions = used.isEmpty() ? s.getActions() : -1;
+			used.add(s.getMethod());
+			priceMissing |= s.isPriceMissing();
+			if (s.getGp() != null)
+			{
+				gp = (gp == null ? 0 : gp) + s.getGp();
+			}
+		}
+		List<TrainingMethod> skipped = new ArrayList<>();
+		for (TrainingMethod m : methods)
+		{
+			if (choice == TrainingPath.Choice.CHEAPEST && !used.contains(m) && gpPerXp(m, price) == null
+				&& currentXp < targetXp && Experience.getXpForLevel(m.getLevel()) < targetXp)
+			{
+				skipped.add(m);
+			}
+		}
+		return new SkillPlan(xpLeft(currentXp, targetXp), hours, actions, gp, notCounted, priceMissing, steps, skipped);
+	}
+
+	/** Totals across skills; levels without a method and missing prices are left out. */
 	public static Summary summarize(Collection<SkillPlan> plans)
 	{
 		double hours = 0;
-		long gp = 0;
+		Long gp = null;
 		int skillsLeft = 0;
-		boolean missingRate = false;
+		int notCounted = 0;
+		int priceMissing = 0;
 		for (SkillPlan p : plans)
 		{
 			if (p.getXpLeft() <= 0)
@@ -110,37 +180,41 @@ public final class PlanCalculator
 				continue;
 			}
 			skillsLeft++;
-			if (Double.isNaN(p.getHours()))
-			{
-				missingRate = true;
-			}
-			else
+			notCounted += p.isNotCounted() ? 1 : 0;
+			priceMissing += p.isPriceMissing() ? 1 : 0;
+			if (!Double.isNaN(p.getHours()))
 			{
 				hours += p.getHours();
 			}
 			if (p.getGp() != null)
 			{
-				gp += p.getGp();
+				gp = (gp == null ? 0 : gp) + p.getGp();
 			}
 		}
-		return new Summary(hours, gp, skillsLeft, missingRate);
+		return new Summary(hours, gp, skillsLeft, notCounted, priceMissing);
 	}
 
 	@lombok.Value
 	public static class SkillPlan
 	{
 		int xpLeft;
+		@lombok.With
 		double hours;
 		long actions;
 		Long gp;
+		boolean notCounted;
+		boolean priceMissing;
+		List<TrainingPath.Step> steps;
+		List<TrainingMethod> skipped;
 	}
 
 	@lombok.Value
 	public static class Summary
 	{
 		double hours;
-		long gp;
+		Long gp;
 		int skillsLeft;
-		boolean missingRate;
+		int skillsNotCounted;
+		int skillsPriceMissing;
 	}
 }

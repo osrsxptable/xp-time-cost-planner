@@ -113,6 +113,14 @@ public class KillLinesTest
 	}
 
 	@Test
+	public void waveTimeIsNotAKillTime()
+	{
+		assertNull(KillLines.parseTime("Wave 3 completed! Wave duration: <col=ff0000>1:02.40</col>"));
+		assertEquals(1492.2, KillLines.parseTime("Wave 12 completed! Wave duration: <col=ff0000>1:02.40</col><br>"
+			+ "Colosseum duration: <col=ff0000>24:52.20</col>. Personal best: 20:10.00").getSeconds(), 1e-9);
+	}
+
+	@Test
 	public void runeliteFixtureCounts()
 	{
 		count("Your completed Chambers of Xeric count is: <col=ff0000>51</col>.", "Chambers of Xeric", 51);

@@ -26,7 +26,7 @@ public final class KillLines
 	private static final Pattern RAID = Pattern.compile(
 		"^Congratulations - your raid is complete!.*?Duration:\\s*" + TIME + PB_TAIL, Pattern.CASE_INSENSITIVE);
 	private static final Pattern FIGHT = Pattern.compile(
-		"(?<!lap )(?:(?:Fight |Challenge |Corrupted challenge )?duration:|Subdued in)\\s*" + TIME + PB_TAIL,
+		"(?<!lap )(?<!wave )(?:(?:Fight |Challenge |Corrupted challenge )?duration:|Subdued in)\\s*" + TIME + PB_TAIL,
 		Pattern.CASE_INSENSITIVE);
 	private static final Pattern ROOM = Pattern.compile("^(?:Challenge complete:|Wave ')", Pattern.CASE_INSENSITIVE);
 

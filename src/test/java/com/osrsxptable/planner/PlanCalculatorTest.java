@@ -1,7 +1,6 @@
 package com.osrsxptable.planner;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import java.util.Arrays;
@@ -22,7 +21,7 @@ public class PlanCalculatorTest
 		return new TrainingMethod.ItemAmount(id, qty);
 	}
 
-	private static final TrainingMethod COOKING = new TrainingMethod("Fish", 30, true, 190.0, 250_000,
+	private static final TrainingMethod COOKING = new TrainingMethod("Fish", 1, true, 190.0, 250_000,
 		Collections.singletonList(item(RAW, 1)), Collections.singletonList(item(COOKED, 1)));
 	private static final TrainingMethod PRAYER = new TrainingMethod("Bones", 1, false, 252.0, 500_000,
 		Collections.singletonList(item(BONES, 1)), null);
@@ -107,8 +106,9 @@ public class PlanCalculatorTest
 		PlanCalculator.Summary s = PlanCalculator.summarize(Arrays.asList(a, b, c, done));
 		assertEquals(3, s.getSkillsLeft());
 		assertEquals(19_000 / 250_000.0 + 25_200 / 500_000.0 + 2.0, s.getHours(), 1e-9);
-		assertEquals(10_000 - 200_000, s.getGp());
-		assertFalse(s.isMissingRate());
+		assertEquals(Long.valueOf(10_000 - 200_000), s.getGp());
+		assertEquals(0, s.getSkillsNotCounted());
+		assertEquals(0, s.getSkillsPriceMissing());
 	}
 
 	@Test
@@ -116,7 +116,8 @@ public class PlanCalculatorTest
 	{
 		PlanCalculator.SkillPlan none = PlanCalculator.plan(0, 1000, null, prices());
 		PlanCalculator.Summary s = PlanCalculator.summarize(Collections.singletonList(none));
-		assertTrue(s.isMissingRate());
+		assertEquals(1, s.getSkillsNotCounted());
+		assertNull(s.getGp());
 		assertEquals(1, s.getSkillsLeft());
 		assertEquals(0.0, s.getHours(), 1e-9);
 	}
