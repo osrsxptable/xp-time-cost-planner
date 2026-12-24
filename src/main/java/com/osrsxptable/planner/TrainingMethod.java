@@ -22,6 +22,8 @@ public class TrainingMethod
 	private double xpPerHour;
 	private List<ItemAmount> inputs;
 	private List<ItemAmount> outputs;
+	/** The method uses up ammunition, runes or charges that are not listed as inputs. */
+	private boolean costNotListed;
 
 	public List<ItemAmount> getInputs()
 	{

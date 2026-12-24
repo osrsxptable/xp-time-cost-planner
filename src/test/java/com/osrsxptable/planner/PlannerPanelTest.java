@@ -10,6 +10,7 @@ import java.awt.Container;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntToLongFunction;
@@ -18,6 +19,7 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JTextField;
 import net.runelite.api.Experience;
 import net.runelite.api.Skill;
 import net.runelite.client.game.SkillIconManager;
@@ -87,6 +89,7 @@ public class PlannerPanelTest
 		Map<Skill, Double> rates = new EnumMap<>(Skill.class);
 		rates.put(Skill.ATTACK, 61_000.0);
 		panel.setRates(rates);
+		pick(panel, "Scurrius (solo, group variant) (50)");
 		JCheckBox attack = all(panel, JCheckBox.class, new ArrayList<>()).get(0);
 		assertTrue(attack.isEnabled());
 		attack.doClick();
@@ -156,7 +159,7 @@ public class PlannerPanelTest
 	public void pathListsStepsAndTurnsOwnRateOff() throws Exception
 	{
 		PlannerPanel panel = woodcutting(15, id -> 10);
-		assertEquals("Oak trees (15)", box(panel).getSelectedItem().toString());
+		pick(panel, "Oak trees (15)");
 		Map<Skill, Double> rates = new EnumMap<>(Skill.class);
 		rates.put(Skill.WOODCUTTING, 50_000.0);
 		panel.setRates(rates);
@@ -168,7 +171,7 @@ public class PlannerPanelTest
 		pick(panel, "Fastest path");
 		assertFalse(own.isSelected());
 		assertFalse(own.isEnabled());
-		assertEquals("My rate: single method only", own.getText());
+		assertEquals("My rate: pick a method first", own.getText());
 		List<String> labels = labels(panel);
 		assertTrue(labels.contains("Level 15 to 30: Oak trees"));
 		assertTrue(labels.contains("Level 30 to 35: Willow trees"));
@@ -196,9 +199,41 @@ public class PlannerPanelTest
 	{
 		PlannerPanel panel = woodcutting(50, id -> 0);
 		assertTrue(labels(panel).contains("GP: price missing"));
-		assertTrue(labels(panel).contains("Net GP: price missing"));
+		assertTrue(labels(panel).contains("Net GP: not known"));
 		pick(panel, "Fastest path");
 		assertTrue(labels(panel).contains("GP not counted, price missing: Teak trees (no tick manipulation)"));
+	}
+
+	private static PlannerPanel only(Skill skill, int level) throws Exception
+	{
+		Map<Skill, List<TrainingMethod>> methods = new EnumMap<>(Skill.class);
+		methods.put(skill, MethodData.load(new Gson()).get(skill));
+		PlannerPanel panel = new PlannerPanel(methods, null);
+		panel.setData(xp(level), id -> 10);
+		return panel;
+	}
+
+	@Test
+	public void unlistedCostIsNamed() throws Exception
+	{
+		PlannerPanel panel = only(Skill.SLAYER, 70);
+		assertTrue(labels(panel).contains("GP: cost not listed"));
+		pick(panel, "Cheapest path");
+		assertTrue(labels(panel).contains("Level 70 to 99: Temple Trekking"));
+		assertTrue(labels(panel).toString().contains("Not compared, cost not listed: Duradel tasks: Kalphites (cannon)"));
+		pick(panel, "Duradel tasks: Dust devils (barrage) (65)");
+		assertTrue(labels(panel).contains("GP: cost not listed"));
+	}
+
+	@Test
+	public void pathChoiceReturnsWhenTheListRefills() throws Exception
+	{
+		PlannerPanel panel = only(Skill.AGILITY, 50);
+		pick(panel, "Cheapest path");
+		panel.setOptions(false, false);
+		assertTrue(labels(panel).contains("No method listed"));
+		panel.setOptions(false, true);
+		assertEquals("Cheapest path", box(panel).getSelectedItem().toString());
 	}
 
 	@Test
@@ -215,7 +250,127 @@ public class PlannerPanelTest
 		panel.setOptions(false, true);
 		pick(panel, "Teak trees (no tick manipulation) (35)");
 		panel.setOptions(false, false);
-		assertEquals("Willow trees (30)", box(panel).getSelectedItem().toString());
+		assertEquals("Fastest path", box(panel).getSelectedItem().toString());
+		panel.setOptions(false, true);
+		assertEquals("Teak trees (no tick manipulation) (35)", box(panel).getSelectedItem().toString());
+	}
+
+	private static PlannerPanel saving(SavedPlans plans) throws Exception
+	{
+		Map<Skill, List<TrainingMethod>> methods = new EnumMap<>(Skill.class);
+		methods.put(Skill.WOODCUTTING, MethodData.load(new Gson()).get(Skill.WOODCUTTING));
+		PlannerPanel panel = new PlannerPanel(methods, null, (boss, goal) ->
+		{
+		}, plans::save);
+		panel.setPlans(plans.load());
+		panel.setData(xp(50), id -> 10);
+		return panel;
+	}
+
+	private static JTextField target(PlannerPanel panel)
+	{
+		return all(panel, JTextField.class, new ArrayList<>())
+			.get(PlannerPanel.trainableSkills().indexOf(Skill.WOODCUTTING));
+	}
+
+	private static void type(PlannerPanel panel, String text)
+	{
+		target(panel).setText(text);
+		target(panel).postActionEvent();
+	}
+
+	private static SavedPlans plans(Map<String, String> settings)
+	{
+		return new SavedPlans(new SavedPlans.Settings()
+		{
+			@Override
+			public String get(String key)
+			{
+				return settings.get(key);
+			}
+
+			@Override
+			public void set(String key, String value)
+			{
+				if (value == null)
+				{
+					settings.remove(key);
+				}
+				else
+				{
+					settings.put(key, value);
+				}
+			}
+		});
+	}
+
+	@Test
+	public void pickAndTargetAreSavedAndLoaded() throws Exception
+	{
+		Map<String, String> settings = new HashMap<>();
+		PlannerPanel panel = saving(plans(settings));
+		assertTrue(settings.isEmpty());
+		pick(panel, "Yew trees (60)");
+		type(panel, "200m");
+		type(panel, "abc");
+		assertEquals("200M", target(panel).getText());
+
+		PlannerPanel again = saving(plans(settings));
+		assertEquals("Yew trees (60)", box(again).getSelectedItem().toString());
+		assertEquals("200M", target(again).getText());
+		pick(again, "Cheapest path");
+		type(again, "");
+		assertEquals(Collections.singletonMap("skillMethod.woodcutting", "CHEAPEST"), settings);
+		again = saving(plans(settings));
+		assertEquals("Cheapest path", box(again).getSelectedItem().toString());
+		assertEquals("", target(again).getText());
+	}
+
+	@Test
+	public void unknownSavedValuesFallBackToTheDefaults() throws Exception
+	{
+		Map<String, String> settings = new HashMap<>();
+		settings.put("skillMethod.woodcutting", "Removed trees");
+		settings.put("skillTarget.woodcutting", "500");
+		PlannerPanel panel = saving(plans(settings));
+		assertEquals("Fastest path", box(panel).getSelectedItem().toString());
+		assertEquals("", target(panel).getText());
+	}
+
+	@Test
+	public void accountsKeepTheirOwnPlans() throws Exception
+	{
+		SavedPlans first = plans(new HashMap<>());
+		SavedPlans second = plans(new HashMap<>());
+		PlannerPanel panel = saving(first);
+		pick(panel, "Yew trees (60)");
+		type(panel, "80");
+
+		panel.setPlans(second.load());
+		assertEquals("Fastest path", box(panel).getSelectedItem().toString());
+		assertEquals("", target(panel).getText());
+		panel.setPlans(first.load());
+		assertEquals("Yew trees (60)", box(panel).getSelectedItem().toString());
+		assertEquals("80", target(panel).getText());
+	}
+
+	@Test
+	public void fastestPathIsTheDefaultAndAPickedMethodStays() throws Exception
+	{
+		PlannerPanel panel = new PlannerPanel(MethodData.load(new Gson()), null);
+		panel.setOptions(false, true);
+		panel.setData(xp(12), id -> 10);
+		for (JComboBox<?> box : all(panel, JComboBox.class, new ArrayList<>()))
+		{
+			assertEquals(TrainingPath.Choice.FASTEST, box.getSelectedItem());
+		}
+
+		panel = woodcutting(12, id -> 10);
+		pick(panel, "Oak trees (15)");
+		panel.setData(null, id -> 10);
+		panel.setData(xp(50), id -> 10);
+		panel.setOptions(true, true);
+		assertEquals("Oak trees (15)", box(panel).getSelectedItem().toString());
 	}
 
 	@Test

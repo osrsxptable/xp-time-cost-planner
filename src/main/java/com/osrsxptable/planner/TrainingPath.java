@@ -42,9 +42,9 @@ public final class TrainingPath
 		long actions;
 		Long gp;
 
-		boolean isPriceMissing()
+		boolean isGpMissing()
 		{
-			return method != null && gp == null && method.hasItems();
+			return method != null && gp == null && (method.isCostNotListed() || method.hasItems());
 		}
 	}
 

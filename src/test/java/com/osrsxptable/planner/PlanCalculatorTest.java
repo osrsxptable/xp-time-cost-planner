@@ -22,10 +22,10 @@ public class PlanCalculatorTest
 	}
 
 	private static final TrainingMethod COOKING = new TrainingMethod("Fish", 1, true, 190.0, 250_000,
-		Collections.singletonList(item(RAW, 1)), Collections.singletonList(item(COOKED, 1)));
+		Collections.singletonList(item(RAW, 1)), Collections.singletonList(item(COOKED, 1)), false);
 	private static final TrainingMethod PRAYER = new TrainingMethod("Bones", 1, false, 252.0, 500_000,
-		Collections.singletonList(item(BONES, 1)), null);
-	private static final TrainingMethod COMBAT = new TrainingMethod("Crabs", 1, true, null, 50_000, null, null);
+		Collections.singletonList(item(BONES, 1)), null, false);
+	private static final TrainingMethod COMBAT = new TrainingMethod("Crabs", 1, true, null, 50_000, null, null, false);
 
 	private static IntToLongFunction prices()
 	{
@@ -83,7 +83,7 @@ public class PlanCalculatorTest
 	public void gpFractionalQuantities()
 	{
 		TrainingMethod half = new TrainingMethod("Half", 1, false, 10.0, 1000,
-			Collections.singletonList(item(BONES, 0.5)), null);
+			Collections.singletonList(item(BONES, 0.5)), null, false);
 		assertEquals(Long.valueOf(-10_000), PlanCalculator.gpToTarget(half, 100, prices()));
 	}
 
@@ -92,7 +92,7 @@ public class PlanCalculatorTest
 	{
 		assertNull(PlanCalculator.gpToTarget(COMBAT, 1_000_000, prices()));
 		TrainingMethod noAction = new TrainingMethod("x", 1, false, null, 1000,
-			Collections.singletonList(item(BONES, 1)), null);
+			Collections.singletonList(item(BONES, 1)), null, false);
 		assertNull(PlanCalculator.gpToTarget(noAction, 1000, prices()));
 	}
 
@@ -108,7 +108,7 @@ public class PlanCalculatorTest
 		assertEquals(19_000 / 250_000.0 + 25_200 / 500_000.0 + 2.0, s.getHours(), 1e-9);
 		assertEquals(Long.valueOf(10_000 - 200_000), s.getGp());
 		assertEquals(0, s.getSkillsNotCounted());
-		assertEquals(0, s.getSkillsPriceMissing());
+		assertEquals(0, s.getSkillsGpMissing());
 	}
 
 	@Test

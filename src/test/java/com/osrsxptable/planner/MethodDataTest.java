@@ -1,5 +1,6 @@
 package com.osrsxptable.planner;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
@@ -22,6 +23,8 @@ public class MethodDataTest
 			for (TrainingMethod m : list)
 			{
 				assertNotNull(m.getName());
+				assertEquals(skill + " " + m.getName(), 1,
+					list.stream().filter(o -> m.getName().equals(o.getName())).count());
 				assertTrue(skill + " " + m.getName(), m.getXpPerHour() > 0);
 				assertTrue(skill + " " + m.getName(), m.getLevel() >= 1 && m.getLevel() <= 99);
 				assertTrue(skill + " " + m.getName(), m.getXpPerAction() == null || m.getXpPerAction() > 0);

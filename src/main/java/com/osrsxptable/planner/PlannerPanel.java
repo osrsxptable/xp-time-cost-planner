@@ -55,6 +55,7 @@ public class PlannerPanel extends PluginPanel
 
 	private final Map<Skill, List<TrainingMethod>> allMethods;
 	private final SkillIconManager icons;
+	private final BiConsumer<Skill, SavedPlans.Plan> onPlan;
 	private final Map<Skill, SkillRow> rows = new EnumMap<>(Skill.class);
 	private final JLabel totalHours = new JLabel();
 	private final JLabel totalGp = new JLabel();
@@ -72,13 +73,16 @@ public class PlannerPanel extends PluginPanel
 	{
 		this(allMethods, icons, (boss, goal) ->
 		{
+		}, (skill, plan) ->
+		{
 		});
 	}
 
 	public PlannerPanel(Map<Skill, List<TrainingMethod>> allMethods, SkillIconManager icons,
-		BiConsumer<String, Integer> onBossGoal)
+		BiConsumer<String, Integer> onBossGoal, BiConsumer<Skill, SavedPlans.Plan> onPlan)
 	{
 		this.allMethods = allMethods;
+		this.onPlan = onPlan;
 		this.icons = icons;
 		setBorder(new EmptyBorder(8, 8, 8, 8));
 		setLayout(new BorderLayout(0, 6));
@@ -160,16 +164,18 @@ public class PlannerPanel extends PluginPanel
 		refresh();
 	}
 
+	/** Shows the saved plans of an account; a skill without one goes back to the defaults. */
+	public void setPlans(Map<Skill, SavedPlans.Plan> plans)
+	{
+		rows.forEach((skill, row) -> row.setPlan(plans.getOrDefault(skill, SavedPlans.Plan.NONE)));
+		refresh();
+	}
+
 	/** New skill XP (indexed by Skill ordinal) and a price lookup; xp may be null when logged out. */
 	public void setData(int[] xp, IntToLongFunction price)
 	{
-		boolean first = this.xp == null && xp != null;
 		this.xp = xp;
 		this.price = price;
-		if (first)
-		{
-			rows.values().forEach(SkillRow::pickDefaultMethod);
-		}
 		refresh();
 	}
 
@@ -203,15 +209,15 @@ public class PlannerPanel extends PluginPanel
 		{
 			notes.add("* Some levels have no usable method and are not counted (" + skills(s.getSkillsNotCounted()) + ").");
 		}
-		if (s.getSkillsPriceMissing() > 0)
+		if (s.getSkillsGpMissing() > 0)
 		{
-			notes.add("GP is not counted where a price is missing (" + skills(s.getSkillsPriceMissing()) + ").");
+			notes.add("GP is not counted where a price or cost is missing (" + skills(s.getSkillsGpMissing()) + ").");
 		}
 		setText(status, String.join("\n", notes), TEXT_WIDTH);
 		setText(skillsLeft, "Skills below target: " + s.getSkillsLeft(), TEXT_WIDTH);
 		setText(totalHours, "Total time: " + formatHours(s.getHours()) + (s.getSkillsNotCounted() > 0 ? "*" : ""),
 			TEXT_WIDTH);
-		setGpLabel(totalGp, "Net ", s.getGp(), s.getSkillsPriceMissing() > 0);
+		setGpLabel(totalGp, "Net ", s.getGp(), s.getSkillsGpMissing() > 0 ? "not known" : null);
 		totalGp.setVisible(true);
 		revalidate();
 		repaint();
@@ -293,17 +299,12 @@ public class PlannerPanel extends PluginPanel
 		}
 		hours.setText(formatHours(step.getHours()));
 		JLabel gp = new JLabel();
-		setGpLabel(gp, "", step.getGp(), step.isPriceMissing());
+		setGpLabel(gp, "", step.getGp(), step.isGpMissing() ? gpMissing(step.getMethod()) : null);
 		view.add(gp, BorderLayout.EAST);
 		view.setToolTipText((step.getActions() < 0 ? ""
 			: QuantityFormatter.formatNumber(step.getActions()) + " actions at ")
 			+ QuantityFormatter.formatNumber(Math.round(step.getMethod().getXpPerHour())) + " XP/h");
 		return view;
-	}
-
-	private static String names(List<TrainingMethod> methods)
-	{
-		return methods.stream().map(TrainingMethod::getName).distinct().collect(Collectors.joining(", "));
 	}
 
 	static String formatHours(double h)
@@ -341,11 +342,16 @@ public class PlannerPanel extends PluginPanel
 		return String.valueOf(Math.round(xpPerHour));
 	}
 
-	private static void setGpLabel(JLabel label, String prefix, Long gp, boolean priceMissing)
+	private static String gpMissing(TrainingMethod method)
 	{
-		if (gp == null && priceMissing)
+		return method.isCostNotListed() ? "cost not listed" : "price missing";
+	}
+
+	private static void setGpLabel(JLabel label, String prefix, Long gp, String missing)
+	{
+		if (gp == null && missing != null)
 		{
-			label.setText(prefix + "GP: price missing");
+			label.setText(prefix + "GP: " + missing);
 			label.setForeground(WARNING);
 		}
 		else if (gp == null)
@@ -363,6 +369,11 @@ public class PlannerPanel extends PluginPanel
 			label.setText(prefix + "GP cost: " + formatGp(gp));
 			label.setForeground(COST);
 		}
+	}
+
+	static String targetText(int target)
+	{
+		return target == 0 ? "" : target < 0 ? "200M" : String.valueOf(target);
 	}
 
 	/** Parses "99", "200m", "200M" or "max"; returns 0 when invalid, -1 for 200M XP. */
@@ -403,8 +414,8 @@ public class PlannerPanel extends PluginPanel
 		private final JLabel noteLabel = new JLabel();
 		/** Target typed by the user: 0 = default, -1 = 200M, else a level. */
 		private int customTarget;
+		private String picked;
 		private boolean updating;
-		private boolean chosen;
 		private List<TrainingPath.Step> shownSteps = Collections.emptyList();
 
 		SkillRow(Skill skill)
@@ -455,7 +466,8 @@ public class PlannerPanel extends PluginPanel
 			{
 				if (!updating)
 				{
-					chosen = true;
+					picked = entryName(methodBox.getSelectedItem());
+					savePlan();
 					refresh();
 				}
 			});
@@ -486,17 +498,40 @@ public class PlannerPanel extends PluginPanel
 			revalidate();
 		}
 
+		void setPlan(SavedPlans.Plan plan)
+		{
+			picked = plan.getMethod();
+			customTarget = plan.getTarget();
+			targetField.setText(targetText(customTarget));
+			reloadMethods();
+		}
+
+		private void savePlan()
+		{
+			onPlan.accept(skill, new SavedPlans.Plan(picked, customTarget));
+		}
+
+		private String entryName(Object entry)
+		{
+			return entry instanceof TrainingPath.Choice ? ((TrainingPath.Choice) entry).name()
+				: ((TrainingMethod) entry).getName();
+		}
+
 		private void applyTarget()
 		{
 			String text = targetField.getText();
 			int parsed = text.trim().isEmpty() ? 0 : parseTarget(text);
 			if (parsed == 0 && !text.trim().isEmpty())
 			{
-				targetField.setText(customTarget == 0 ? "" : customTarget < 0 ? "200M" : String.valueOf(customTarget));
+				targetField.setText(targetText(customTarget));
 				return;
 			}
-			customTarget = parsed;
-			refresh();
+			if (parsed != customTarget)
+			{
+				customTarget = parsed;
+				savePlan();
+				refresh();
+			}
 		}
 
 		private List<TrainingMethod> visibleMethods()
@@ -512,9 +547,9 @@ public class PlannerPanel extends PluginPanel
 			return list;
 		}
 
+		/** Selects the picked entry when it is listed, else the first one, the fastest path. */
 		void reloadMethods()
 		{
-			Object selected = methodBox.getSelectedItem();
 			List<TrainingMethod> methods = visibleMethods();
 			updating = true;
 			methodBox.removeAllItems();
@@ -526,34 +561,13 @@ public class PlannerPanel extends PluginPanel
 				}
 			}
 			methods.forEach(methodBox::addItem);
-			methodBox.setSelectedItem(selected);
-			updating = false;
-			if (selected == null || selected != methodBox.getSelectedItem())
+			for (int i = 0; i < methodBox.getItemCount(); i++)
 			{
-				chosen = false;
-				pickDefaultMethod();
-			}
-		}
-
-		/** Picks the highest-level method the player can already use, unless the player chose one. */
-		void pickDefaultMethod()
-		{
-			List<TrainingMethod> methods = visibleMethods();
-			if (xp == null || chosen || methods.isEmpty())
-			{
-				return;
-			}
-			int level = Experience.getLevelForXp(xp[skill.ordinal()]);
-			TrainingMethod pick = methods.get(0);
-			for (TrainingMethod m : methods)
-			{
-				if (m.getLevel() <= level)
+				if (entryName(methodBox.getItemAt(i)).equals(picked))
 				{
-					pick = m;
+					methodBox.setSelectedIndex(i);
 				}
 			}
-			updating = true;
-			methodBox.setSelectedItem(pick);
 			updating = false;
 		}
 
@@ -580,8 +594,8 @@ public class PlannerPanel extends PluginPanel
 				useOwnRate.setSelected(false);
 			}
 			useOwnRate.setEnabled(own != null && !path);
-			useOwnRate.setText(path ? "My rate: single method only" : "Plan with my rate");
-			useOwnRate.setToolTipText(path ? "Pick a single method to plan with your own XP rate"
+			useOwnRate.setText(path ? "My rate: pick a method first" : "Plan with my rate");
+			useOwnRate.setToolTipText(path ? "Pick a single method in the list above to plan with your own XP rate"
 				: "Work out the hours with your XP rate from this session");
 			boolean usingOwn = useOwnRate.isSelected();
 			PlanCalculator.SkillPlan plan = path
@@ -678,7 +692,7 @@ public class PlannerPanel extends PluginPanel
 				return;
 			}
 			gpLabel.setVisible(counted);
-			setGpLabel(gpLabel, "", plan.getGp(), plan.isPriceMissing());
+			setGpLabel(gpLabel, "", plan.getGp(), !plan.isGpMissing() ? null : path ? "not known" : gpMissing(method));
 			if (path)
 			{
 				line(noteLabel, pathNote(plan));
@@ -693,20 +707,21 @@ public class PlannerPanel extends PluginPanel
 			noteLabel.setForeground(gap == null ? ColorScheme.LIGHT_GRAY_COLOR : WARNING);
 		}
 
+		private void addMissing(List<String> notes, String prefix, List<TrainingMethod> methods)
+		{
+			methods.stream().map(PlannerPanel::gpMissing).distinct().forEach(reason -> notes.add(prefix + reason + ": "
+				+ methods.stream().filter(m -> gpMissing(m).equals(reason)).map(TrainingMethod::getName)
+					.collect(Collectors.joining(", "))));
+		}
+
 		private String pathNote(PlanCalculator.SkillPlan plan)
 		{
 			noteLabel.setForeground(WARNING);
 			List<String> notes = new ArrayList<>();
-			List<TrainingMethod> unpriced = plan.getSteps().stream().filter(TrainingPath.Step::isPriceMissing)
+			List<TrainingMethod> missing = plan.getSteps().stream().filter(TrainingPath.Step::isGpMissing)
 				.map(TrainingPath.Step::getMethod).collect(Collectors.toList());
-			if (!unpriced.isEmpty())
-			{
-				notes.add("GP not counted, price missing: " + names(unpriced));
-			}
-			if (!plan.getSkipped().isEmpty())
-			{
-				notes.add("Not compared, price missing: " + names(plan.getSkipped()));
-			}
+			addMissing(notes, "GP not counted, ", missing);
+			addMissing(notes, "Not compared, ", plan.getSkipped());
 			return String.join("\n", notes);
 		}
 	}

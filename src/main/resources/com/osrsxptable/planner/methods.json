@@ -1,6 +1,6 @@
 {
  "AGILITY": [
-  {"name":"Draynor Village Rooftop Course","level":1,"members":false,"xpPerAction":120.0,"xpPerHour":9000},
+  {"name":"Draynor Village Rooftop Course","level":1,"members":true,"xpPerAction":120.0,"xpPerHour":9000},
   {"name":"Canifis Rooftop Course","level":40,"members":true,"xpPerAction":240.0,"xpPerHour":14000},
   {"name":"Falador Rooftop Course","level":50,"members":true,"xpPerAction":586.0,"xpPerHour":29000},
   {"name":"Seers' Village Rooftop Course","level":60,"members":true,"xpPerAction":570.0,"xpPerHour":40000},
@@ -14,16 +14,17 @@
  "CONSTRUCTION": [
   {"name":"Mahogany Homes beginner contracts","level":1,"members":true,"xpPerAction":865.01,"xpPerHour":35000,"inputs":[{"id":960,"qty":9.7},{"id":2353,"qty":0.5}]},
   {"name":"Mahogany Homes novice contracts","level":20,"members":true,"xpPerAction":1887.44,"xpPerHour":80000,"inputs":[{"id":8778,"qty":9.84},{"id":2353,"qty":0.5}]},
-  {"name":"Oak larders","level":33,"members":true,"xpPerAction":480.0,"xpPerHour":480000,"inputs":[{"id":8778,"qty":8.0}]},
-  {"name":"Mahogany tables","level":52,"members":true,"xpPerAction":840.0,"xpPerHour":900000,"inputs":[{"id":8782,"qty":6.0}]},
-  {"name":"Teak garden benches","level":66,"members":true,"xpPerAction":540.0,"xpPerHour":500000,"inputs":[{"id":8780,"qty":6.0}]},
-  {"name":"Oak dungeon doors","level":74,"members":true,"xpPerAction":600.0,"xpPerHour":550000,"inputs":[{"id":8778,"qty":10.0}]},
-  {"name":"Gnome benches","level":77,"members":true,"xpPerAction":840.0,"xpPerHour":1100000,"inputs":[{"id":8782,"qty":6.0}]}
+  {"name":"Oak larders","level":33,"members":true,"xpPerAction":480.0,"xpPerHour":480000,"inputs":[{"id":8778,"qty":8.0},{"id":995,"qty":416.67}]},
+  {"name":"Mahogany tables","level":52,"members":true,"xpPerAction":840.0,"xpPerHour":900000,"inputs":[{"id":8782,"qty":6.0},{"id":995,"qty":312.5}]},
+  {"name":"Teak garden benches","level":66,"members":true,"xpPerAction":540.0,"xpPerHour":500000,"inputs":[{"id":8780,"qty":6.0},{"id":995,"qty":312.5}]},
+  {"name":"Oak dungeon doors","level":74,"members":true,"xpPerAction":600.0,"xpPerHour":550000,"inputs":[{"id":8778,"qty":10.0},{"id":995,"qty":500.0}]},
+  {"name":"Gnome benches","level":77,"members":true,"xpPerAction":840.0,"xpPerHour":1100000,"inputs":[{"id":8782,"qty":6.0},{"id":995,"qty":312.5}]}
  ],
  "COOKING": [
   {"name":"Tuna","level":30,"members":true,"xpPerAction":100.0,"xpPerHour":85000,"inputs":[{"id":359,"qty":1.0}],"outputs":[{"id":361,"qty":1.0}]},
   {"name":"Cooked karambwan (1-tick)","level":30,"members":true,"xpPerAction":190.0,"xpPerHour":464000,"inputs":[{"id":3142,"qty":1.0}],"outputs":[{"id":3144,"qty":1.0}]},
   {"name":"Lobster","level":40,"members":true,"xpPerAction":120.0,"xpPerHour":120000,"inputs":[{"id":377,"qty":1.0}],"outputs":[{"id":379,"qty":1.0}]},
+  {"name":"Trout, no burning (Lumbridge Castle range)","level":49,"members":false,"xpPerAction":70.0,"xpPerHour":84560,"inputs":[{"id":335,"qty":1.0}],"outputs":[{"id":333,"qty":1.0}]},
   {"name":"Jug of wine","level":68,"members":false,"xpPerAction":200.0,"xpPerHour":470000,"inputs":[{"id":1987,"qty":1.0},{"id":1937,"qty":1.0}],"outputs":[{"id":1993,"qty":1.0}]},
   {"name":"Shark","level":80,"members":true,"xpPerAction":210.0,"xpPerHour":275000,"inputs":[{"id":383,"qty":1.0}],"outputs":[{"id":385,"qty":1.0}]},
   {"name":"Anglerfish","level":84,"members":true,"xpPerAction":230.0,"xpPerHour":305000,"inputs":[{"id":13439,"qty":1.0}],"outputs":[{"id":13441,"qty":1.0}]}
@@ -43,12 +44,12 @@
  ],
  "FARMING": [
   {"name":"Tithe Farm","level":74,"members":true,"xpPerAction":null,"xpPerHour":90000},
-  {"name":"Tree run (magic, dragonfruit, calquat, celastrus; active time)","level":85,"members":true,"xpPerAction":215761.3,"xpPerHour":2400000,"inputs":[{"id":5374,"qty":6.0},{"id":22866,"qty":6.0},{"id":5503,"qty":1.0},{"id":22856,"qty":1.0},{"id":5974,"qty":240.0},{"id":6018,"qty":8.0},{"id":3138,"qty":8.0}]}
+  {"name":"Tree run (magic, dragonfruit, calquat, celastrus; active time)","level":85,"members":true,"xpPerAction":215761.3,"xpPerHour":2400000,"inputs":[{"id":5374,"qty":6.0},{"id":22866,"qty":6.0},{"id":5503,"qty":1.0},{"id":22856,"qty":1.0},{"id":5974,"qty":240.0},{"id":6018,"qty":8.0},{"id":3138,"qty":8.0},{"id":995,"qty":2400.0}]}
  ],
  "FIREMAKING": [
   {"name":"Burning normal logs","level":1,"members":false,"xpPerAction":40.0,"xpPerHour":59400,"inputs":[{"id":1511,"qty":1.0}]},
   {"name":"Burning oak logs","level":15,"members":false,"xpPerAction":60.0,"xpPerHour":89100,"inputs":[{"id":1521,"qty":1.0}]},
-  {"name":"Oak logs on a forester's campfire","level":15,"members":true,"xpPerAction":60.0,"xpPerHour":39900,"inputs":[{"id":1521,"qty":1.0}]},
+  {"name":"Oak logs on a forester's campfire","level":15,"members":false,"xpPerAction":60.0,"xpPerHour":39900,"inputs":[{"id":1521,"qty":1.0}]},
   {"name":"Burning willow logs","level":30,"members":false,"xpPerAction":90.0,"xpPerHour":107000,"inputs":[{"id":1519,"qty":1.0}]},
   {"name":"Burning maple logs","level":45,"members":false,"xpPerAction":135.0,"xpPerHour":200475,"inputs":[{"id":1517,"qty":1.0}]},
   {"name":"Burning yew logs","level":60,"members":false,"xpPerAction":202.5,"xpPerHour":300712,"inputs":[{"id":1515,"qty":1.0}]},
@@ -57,11 +58,11 @@
  ],
  "FISHING": [
   {"name":"Netting raw shrimps","level":1,"members":false,"xpPerAction":10.0,"xpPerHour":1500,"outputs":[{"id":317,"qty":1.0}]},
-  {"name":"Fly fishing trout","level":20,"members":false,"xpPerAction":50.0,"xpPerHour":13000,"outputs":[{"id":335,"qty":1.0}]},
+  {"name":"Fly fishing trout","level":20,"members":false,"xpPerAction":50.0,"xpPerHour":13000,"inputs":[{"id":314,"qty":1.0}],"outputs":[{"id":335,"qty":1.0}]},
   {"name":"Monkfish","level":62,"members":true,"xpPerAction":120.0,"xpPerHour":35800,"outputs":[{"id":7944,"qty":1.0}]},
   {"name":"Karambwan","level":65,"members":true,"xpPerAction":50.0,"xpPerHour":29000,"outputs":[{"id":3142,"qty":1.0}]},
-  {"name":"Anglerfish","level":82,"members":true,"xpPerAction":120.0,"xpPerHour":15000,"outputs":[{"id":13439,"qty":1.0}]},
-  {"name":"Dark crabs","level":85,"members":true,"xpPerAction":130.0,"xpPerHour":40000,"outputs":[{"id":11934,"qty":1.0}]}
+  {"name":"Anglerfish","level":82,"members":true,"xpPerAction":120.0,"xpPerHour":15000,"inputs":[{"id":13431,"qty":1.0}],"outputs":[{"id":13439,"qty":1.0}]},
+  {"name":"Dark crabs","level":85,"members":true,"xpPerAction":130.0,"xpPerHour":40000,"inputs":[{"id":11940,"qty":1.0},{"id":995,"qty":50.0}],"outputs":[{"id":11934,"qty":1.0}]}
  ],
  "FLETCHING": [
   {"name":"Arrow shafts","level":1,"members":true,"xpPerAction":5.0,"xpPerHour":10000,"inputs":[{"id":1511,"qty":1.0}],"outputs":[{"id":52,"qty":15.0}]},
@@ -84,7 +85,7 @@
   {"name":"Maniacal monkeys with Hallowfell (melee)","level":75,"members":true,"xpPerAction":null,"xpPerHour":66500}
  ],
  "HUNTER": [
-  {"name":"Feldip weasels","level":7,"members":true,"xpPerAction":48.0,"xpPerHour":13000,"outputs":[{"id":10119,"qty":1.0}]},
+  {"name":"Feldip weasels","level":7,"members":true,"xpPerAction":48.0,"xpPerHour":13000,"inputs":[{"id":21126,"qty":0.1}],"outputs":[{"id":10119,"qty":1.0}]},
   {"name":"Swamp lizards","level":29,"members":true,"xpPerAction":152.0,"xpPerHour":20000,"outputs":[{"id":10149,"qty":1.0}]},
   {"name":"Orange salamanders","level":47,"members":true,"xpPerAction":224.0,"xpPerHour":40000,"outputs":[{"id":10146,"qty":1.0}]},
   {"name":"Carnivorous chinchompas","level":63,"members":true,"xpPerAction":265.0,"xpPerHour":61000,"outputs":[{"id":10034,"qty":1.0}]},
@@ -95,7 +96,7 @@
   {"name":"Lvl-2 Enchant (emerald ring)","level":27,"members":true,"xpPerAction":37.0,"xpPerHour":59200,"inputs":[{"id":1639,"qty":1.0},{"id":564,"qty":1.0}],"outputs":[{"id":2552,"qty":1.0}]},
   {"name":"Enchant ruby bolts","level":49,"members":true,"xpPerAction":59.0,"xpPerHour":324500,"inputs":[{"id":9339,"qty":10.0},{"id":564,"qty":1.0},{"id":565,"qty":1.0}],"outputs":[{"id":9242,"qty":10.0}]},
   {"name":"Superglass Make","level":77,"members":true,"xpPerAction":78.0,"xpPerHour":46800,"inputs":[{"id":9075,"qty":2.0},{"id":21504,"qty":3.0},{"id":1783,"qty":18.0}],"outputs":[{"id":1775,"qty":28.8}]},
-  {"name":"Plank Make (mahogany, autocast)","level":86,"members":true,"xpPerAction":90.0,"xpPerHour":90000,"inputs":[{"id":6332,"qty":1.0},{"id":561,"qty":1.0},{"id":9075,"qty":2.0}],"outputs":[{"id":8782,"qty":1.0}]}
+  {"name":"Plank Make (mahogany, autocast)","level":86,"members":true,"xpPerAction":90.0,"xpPerHour":90000,"inputs":[{"id":6332,"qty":1.0},{"id":561,"qty":1.0},{"id":9075,"qty":2.0},{"id":995,"qty":1050.0}],"outputs":[{"id":8782,"qty":1.0}]}
  ],
  "MINING": [
   {"name":"Iron ore (power-mining)","level":15,"members":false,"xpPerAction":35.0,"xpPerHour":45000,"outputs":[{"id":440,"qty":1.0}]},
@@ -110,11 +111,11 @@
   {"name":"Superior dragon bones at gilded altar","level":70,"members":true,"xpPerAction":525.0,"xpPerHour":1338750,"inputs":[{"id":22124,"qty":1.0}]}
  ],
  "RANGED": [
-  {"name":"Cannoning ogres (Castle Wars)","level":1,"members":true,"xpPerAction":null,"xpPerHour":40000},
+  {"name":"Cannoning ogres (Castle Wars)","level":1,"members":true,"xpPerAction":null,"costNotListed":true,"xpPerHour":40000},
   {"name":"Chinning maniacal monkeys (grey)","level":45,"members":true,"xpPerAction":147.2,"xpPerHour":290000,"inputs":[{"id":10033,"qty":1.0}]},
   {"name":"Chinning maniacal monkeys (red)","level":55,"members":true,"xpPerAction":218.3,"xpPerHour":430000,"inputs":[{"id":10034,"qty":1.0}]},
   {"name":"Chinning maniacal monkeys (black)","level":65,"members":true,"xpPerAction":350.3,"xpPerHour":690000,"inputs":[{"id":11959,"qty":1.0}]},
-  {"name":"Venator bow on Ape Atoll monkeys","level":80,"members":true,"xpPerAction":null,"xpPerHour":140000}
+  {"name":"Venator bow on Ape Atoll monkeys","level":80,"members":true,"xpPerAction":null,"costNotListed":true,"xpPerHour":140000}
  ],
  "RUNECRAFT": [
   {"name":"Air tiaras","level":1,"members":true,"xpPerAction":25.0,"xpPerHour":36300,"inputs":[{"id":1438,"qty":1.0},{"id":5525,"qty":1.0}],"outputs":[{"id":5527,"qty":1.0}]},
@@ -134,18 +135,18 @@
  ],
  "SLAYER": [
   {"name":"Temple Trekking","level":1,"members":true,"xpPerAction":null,"xpPerHour":5800},
-  {"name":"Duradel tasks: Kalphites (cannon)","level":50,"members":true,"xpPerAction":null,"xpPerHour":75000},
-  {"name":"Duradel tasks: Dagannoth","level":50,"members":true,"xpPerAction":null,"xpPerHour":85000},
-  {"name":"Duradel tasks: Dust devils (barrage)","level":65,"members":true,"xpPerAction":null,"xpPerHour":100000},
-  {"name":"Duradel tasks: Nechryael (barrage)","level":80,"members":true,"xpPerAction":null,"xpPerHour":100000},
-  {"name":"Duradel tasks: Smoke devils (barrage)","level":93,"members":true,"xpPerAction":null,"xpPerHour":150000}
+  {"name":"Duradel tasks: Kalphites (cannon)","level":50,"members":true,"xpPerAction":null,"costNotListed":true,"xpPerHour":75000},
+  {"name":"Duradel tasks: Dagannoth","level":50,"members":true,"xpPerAction":null,"costNotListed":true,"xpPerHour":85000},
+  {"name":"Duradel tasks: Dust devils (barrage)","level":65,"members":true,"xpPerAction":null,"costNotListed":true,"xpPerHour":100000},
+  {"name":"Duradel tasks: Nechryael (barrage)","level":80,"members":true,"xpPerAction":null,"costNotListed":true,"xpPerHour":100000},
+  {"name":"Duradel tasks: Smoke devils (barrage)","level":93,"members":true,"xpPerAction":null,"costNotListed":true,"xpPerHour":150000}
  ],
  "SMITHING": [
   {"name":"Bronze daggers","level":1,"members":false,"xpPerAction":12.5,"xpPerHour":13900,"inputs":[{"id":2349,"qty":1.0}],"outputs":[{"id":1205,"qty":1.0}]},
   {"name":"Bronze warhammers","level":9,"members":false,"xpPerAction":37.5,"xpPerHour":36200,"inputs":[{"id":2349,"qty":3.0}],"outputs":[{"id":1337,"qty":1.0}]},
   {"name":"Bronze platebodies","level":18,"members":false,"xpPerAction":62.5,"xpPerHour":52100,"inputs":[{"id":2349,"qty":5.0}],"outputs":[{"id":1117,"qty":1.0}]},
   {"name":"Iron platebodies","level":33,"members":false,"xpPerAction":125.0,"xpPerHour":104200,"inputs":[{"id":2351,"qty":5.0}],"outputs":[{"id":1115,"qty":1.0}]},
-  {"name":"Gold bars (Blast Furnace, goldsmith gauntlets)","level":40,"members":true,"xpPerAction":56.2,"xpPerHour":380000,"inputs":[{"id":444,"qty":1.0}],"outputs":[{"id":2357,"qty":1.0}]},
+  {"name":"Gold bars (Blast Furnace, goldsmith gauntlets)","level":40,"members":true,"xpPerAction":56.2,"xpPerHour":380000,"inputs":[{"id":444,"qty":1.0},{"id":995,"qty":10.65}],"outputs":[{"id":2357,"qty":1.0}]},
   {"name":"Mithril dart tips","level":54,"members":true,"xpPerAction":50.0,"xpPerHour":53000,"inputs":[{"id":2359,"qty":1.0}],"outputs":[{"id":822,"qty":10.0}]},
   {"name":"Mithril platebodies","level":68,"members":false,"xpPerAction":250.0,"xpPerHour":200000,"inputs":[{"id":2359,"qty":5.0}],"outputs":[{"id":1121,"qty":1.0}]},
   {"name":"Adamant platebodies","level":88,"members":false,"xpPerAction":312.5,"xpPerHour":240000,"inputs":[{"id":2361,"qty":5.0}],"outputs":[{"id":1123,"qty":1.0}]}

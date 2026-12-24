@@ -12,13 +12,15 @@ tab shows how long your boss kill-count goals will take at your own pace.
   Methods without tradeable items show "untradeable/none".
 - **A training path per skill:** pick "Fastest path" or "Cheapest path" in the same list. The panel shows each step,
   like "Level 15 to 30: Oak trees", with its hours and GP, and the total.
+  Every skill starts on "Fastest path" until you pick something else.
 - **Your rate this session:** your own XP per hour in each skill, measured from your XP drops. Tick "Plan with
   my rate" to work out the hours with it instead of the method's rate. This works for a single method, not for
   a path.
 - **A summary:** total hours and total GP across all skills that are still below their target.
 
 Click a skill to open it. Type a level (2-126) or `200M` in its target box to override the default target;
-leave the box empty to go back to the default.
+leave the box empty to go back to the default. Your picked method and target are saved per skill for each of
+your accounts.
 
 ## Bosses tab
 
@@ -43,11 +45,13 @@ window opens.
   from which level it works and leaves the levels before it out of the totals.
 - Levels with no listed method are shown as "Not counted" and left out of the totals. A * marks hours that leave
   levels out.
-- If an item has no price, the panel says "price missing" and leaves that GP out. The cheapest path uses such a
-  method only when there is no other.
+- If an item has no price, the panel says "price missing" and leaves that GP out. Methods that use up cannonballs,
+  barrage runes or bow charges say "cost not listed". The cheapest path uses such methods only when there is no
+  other.
+- Fees paid per item are counted: plank spell, servants, Blast Furnace, tree clearing and noting dark crabs.
 - Rates are the ones the OSRS Wiki gives. Real rates depend on gear, levels, quests and attention; treat the
   result as a plan, not a promise.
-- Costs per hour that are not tied to one action (stamina potions, fees, cannonballs) are not counted.
+- Supplies used per hour, like food and prayer or stamina potions, are not counted.
 - Your rate and kills per hour count only the time you are actually training or killing: a gap of more than
   10 minutes between XP drops, or 30 minutes between kills, is left out as a break.
   Loot per hour uses the loot from the same kills that kills per hour counts.

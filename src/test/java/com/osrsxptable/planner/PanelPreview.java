@@ -57,8 +57,8 @@ public class PanelPreview
 				panel.setData(xp(85, 80, 90, 88, 86, 70, 82, 92, 75, 78, 80, 72, 74, 68, 72, 66, 70, 72, 78, 80, 65,
 					76, 74, 50), prices);
 				write(panel, new File(dir, "panel-summary.png"), 900);
-				open(panel, dir, "panel-prayer-expanded.png", Skill.PRAYER, null);
-				open(panel, dir, "panel-cooking-expanded.png", Skill.COOKING, null);
+				open(panel, dir, "panel-prayer-expanded.png", Skill.PRAYER, "Superior dragon bones at gilded altar (70)");
+				open(panel, dir, "panel-cooking-expanded.png", Skill.COOKING, "Anglerfish (84)");
 
 				account(methods, prices, dir, "low", 12);
 				account(methods, prices, dir, "mid", 55);
@@ -73,6 +73,7 @@ public class PanelPreview
 				free.setOptions(false, false);
 				free.setData(xp(12), prices);
 				open(free, dir, "panel-free-smithing-fastest.png", Skill.SMITHING, "Fastest path");
+				open(free, dir, "panel-free-cooking-fastest.png", Skill.COOKING, "Fastest path");
 
 				PlannerPanel unpriced = new PlannerPanel(methods, new SkillIconManager());
 				unpriced.setOptions(true, true);
@@ -105,7 +106,9 @@ public class PanelPreview
 		PlannerPanel panel = new PlannerPanel(methods, new SkillIconManager());
 		panel.setOptions(level > 90, true);
 		panel.setData(xp(level), prices);
-		for (Skill skill : new Skill[]{Skill.WOODCUTTING, Skill.COOKING, Skill.SAILING, Skill.CONSTRUCTION})
+		write(panel, new File(dir, "panel-" + name + "-summary.png"), 1400);
+		for (Skill skill : new Skill[]{Skill.WOODCUTTING, Skill.COOKING, Skill.SAILING, Skill.CONSTRUCTION,
+			Skill.SLAYER})
 		{
 			String file = "panel-" + name + "-" + skill.getName().toLowerCase(Locale.ROOT);
 			open(panel, dir, file + "-fastest.png", skill, "Fastest path");

@@ -24,13 +24,13 @@ public class TrainingPathTest
 	private static final TrainingMethod SLOW = method("Slow", 10, 10.0, 1_000, 1);
 	private static final TrainingMethod FAST = method("Fast", 20, 30.0, 9_000, 2);
 	private static final TrainingMethod LATE = method("Late", 40, 7.0, 5_000, 3);
-	private static final TrainingMethod NO_ITEMS = new TrainingMethod("No items", 20, true, null, 2_000, null, null);
+	private static final TrainingMethod NO_ITEMS = new TrainingMethod("No items", 20, true, null, 2_000, null, null, false);
 	private static final List<TrainingMethod> ALL = Arrays.asList(SLOW, FAST, LATE);
 
 	private static TrainingMethod method(String name, int level, Double xp, double rate, int input)
 	{
 		return new TrainingMethod(name, level, false, xp, rate,
-			Collections.singletonList(new TrainingMethod.ItemAmount(input, 1)), null);
+			Collections.singletonList(new TrainingMethod.ItemAmount(input, 1)), null, false);
 	}
 
 	private static IntToLongFunction prices(long slow, long fast, long late)
@@ -82,12 +82,12 @@ public class TrainingPathTest
 	public void profitBeatsNoItemsAndNoItemsBeatCost()
 	{
 		TrainingMethod profit = new TrainingMethod("Profit", 40, true, 10.0, 100, null,
-			Collections.singletonList(new TrainingMethod.ItemAmount(9, 1)));
+			Collections.singletonList(new TrainingMethod.ItemAmount(9, 1)), false);
 		List<TrainingMethod> methods = Arrays.asList(SLOW, FAST, NO_ITEMS, profit);
 		PlanCalculator.SkillPlan p = PlanCalculator.path(XP_10, XP_99, methods, TrainingPath.Choice.CHEAPEST, id -> 5);
 		assertEquals("10-20 Slow, 20-40 No items, 40-99 Profit", names(p));
 		assertNull(p.getSteps().get(1).getGp());
-		assertFalse(p.isPriceMissing());
+		assertFalse(p.isGpMissing());
 	}
 
 	@Test
@@ -113,7 +113,7 @@ public class TrainingPathTest
 		PlanCalculator.SkillPlan p = path(XP_10, XP_99, TrainingPath.Choice.CHEAPEST, prices(10, 0, 700));
 		assertEquals("10-99 Slow", names(p));
 		assertEquals(Collections.singletonList(FAST), p.getSkipped());
-		assertFalse(p.isPriceMissing());
+		assertFalse(p.isGpMissing());
 	}
 
 	@Test
@@ -121,15 +121,15 @@ public class TrainingPathTest
 	{
 		PlanCalculator.SkillPlan p = path(XP_10, XP_99, TrainingPath.Choice.CHEAPEST, prices(0, 300, 0));
 		assertEquals("10-20 Slow, 20-99 Fast", names(p));
-		assertTrue(p.isPriceMissing());
+		assertTrue(p.isGpMissing());
 		assertEquals(p.getSteps().get(1).getGp(), p.getGp());
 		assertNull(p.getSteps().get(0).getGp());
 		assertTrue(p.getHours() > 0);
 
 		PlanCalculator.SkillPlan single = PlanCalculator.plan(XP_10, XP_99, SLOW, id -> 0);
 		assertNull(single.getGp());
-		assertTrue(single.isPriceMissing());
-		assertEquals(1, PlanCalculator.summarize(Collections.singletonList(single)).getSkillsPriceMissing());
+		assertTrue(single.isGpMissing());
+		assertEquals(1, PlanCalculator.summarize(Collections.singletonList(single)).getSkillsGpMissing());
 	}
 
 	@Test

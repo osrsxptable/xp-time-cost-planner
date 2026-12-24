@@ -90,6 +90,7 @@ public class XpPlannerPlugin extends Plugin implements BossSession.BestStore
 	private boolean bossesDirty;
 	private BossSession bosses;
 	private SessionRate xpRates;
+	private SavedPlans savedPlans;
 
 	@Override
 	protected void startUp() throws Exception
@@ -98,7 +99,8 @@ public class XpPlannerPlugin extends Plugin implements BossSession.BestStore
 		itemIds = MethodData.itemIds(methods);
 		bosses = new BossSession(this);
 		xpRates = new SessionRate();
-		panel = new PlannerPanel(methods, skillIconManager, this::setBossGoal);
+		savedPlans = new SavedPlans(new AccountSettings());
+		panel = new PlannerPanel(methods, skillIconManager, this::setBossGoal, this::savePlan);
 		panel.setOptions(config.defaultTarget() == XpPlannerConfig.DefaultTarget.MAX_XP, config.showMembersMethods());
 
 		BufferedImage icon = buildIcon();
@@ -109,6 +111,7 @@ public class XpPlannerPlugin extends Plugin implements BossSession.BestStore
 			.panel(panel)
 			.build();
 		clientToolbar.addNavigation(navButton);
+		clientThread.invokeLater(this::loadPlans);
 		clientThread.invokeLater(this::pushStats);
 	}
 
@@ -129,6 +132,7 @@ public class XpPlannerPlugin extends Plugin implements BossSession.BestStore
 		xpRates = new SessionRate();
 		bossesDirty = true;
 		dirty = true;
+		clientThread.invokeLater(this::loadPlans);
 	}
 
 	@Subscribe
@@ -236,6 +240,44 @@ public class XpPlannerPlugin extends Plugin implements BossSession.BestStore
 			}
 			bossesDirty = true;
 		});
+	}
+
+	private void savePlan(Skill skill, SavedPlans.Plan plan)
+	{
+		clientThread.invokeLater(() -> savedPlans.save(skill, plan));
+	}
+
+	private void loadPlans()
+	{
+		if (panel == null)
+		{
+			return;
+		}
+		Map<Skill, SavedPlans.Plan> plans = savedPlans.load();
+		PlannerPanel p = panel;
+		SwingUtilities.invokeLater(() -> p.setPlans(plans));
+	}
+
+	private final class AccountSettings implements SavedPlans.Settings
+	{
+		@Override
+		public String get(String key)
+		{
+			return configManager.getRSProfileConfiguration(XpPlannerConfig.GROUP, key);
+		}
+
+		@Override
+		public void set(String key, String value)
+		{
+			if (value != null)
+			{
+				configManager.setRSProfileConfiguration(XpPlannerConfig.GROUP, key, value);
+			}
+			else if (get(key) != null)
+			{
+				configManager.unsetRSProfileConfiguration(XpPlannerConfig.GROUP, key);
+			}
+		}
 	}
 
 	static String slug(String boss)
