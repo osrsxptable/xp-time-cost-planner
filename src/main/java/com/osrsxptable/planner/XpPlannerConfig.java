@@ -63,8 +63,7 @@ public interface XpPlannerConfig extends Config
 	@ConfigItem(
 		keyName = "discordWebhook",
 		name = "Webhook address",
-		description = "Your own Discord webhook. The events you switch on below are sent to it."
-			+ "<br>Discord also sees your IP address. Leave empty to send nothing.",
+		description = "Sends the events you choose below to your own Discord webhook. Leave empty to turn off.",
 		secret = true,
 		section = DISCORD,
 		position = 4
